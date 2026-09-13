@@ -5,7 +5,7 @@ arquivos como estão. Não há build nem back-end.
 
 ## 1. Criar o repositório no GitHub
 
-No navegador, crie um repositório novo (ex.: `painel-mcti`), **sem** README, .gitignore ou licença.
+No navegador, crie um repositório novo chamado **`painel-mcti`** (o remoto local já aponta para esse nome), **sem** README, .gitignore ou licença.
 Pode ser na sua conta ou na organização do IBICT.
 
 > Se o repositório for **público**, todo o conteúdo versionado fica visível. As planilhas de origem
@@ -14,14 +14,20 @@ Pode ser na sua conta ou na organização do IBICT.
 
 ## 2. Enviar os arquivos (no seu terminal, nesta pasta)
 
+O repositório local já está iniciado, na branch `main`, com os commits feitos e o remoto
+`origin` já apontando para `https://github.com/fabiocantoadv/painel-mcti.git`. Falta só o push:
+
 ```bash
 cd ~/Documents/painel-mcti
-git remote add origin git@github.com:<usuario-ou-org>/painel-mcti.git   # ou a URL https
-git branch -M main
 git push -u origin main
 ```
 
-O repositório local já está iniciado, com o primeiro commit feito.
+Se preferir SSH em vez de HTTPS:
+
+```bash
+git remote set-url origin git@github.com:fabiocantoadv/painel-mcti.git
+git push -u origin main
+```
 
 ## 3. Ligar o GitHub Pages
 
@@ -32,10 +38,10 @@ No repositório: **Settings → Pages → Build and deployment**
 Em um ou dois minutos o painel fica no ar em:
 
 ```
-https://<usuario-ou-org>.github.io/painel-mcti/
+https://fabiocantoadv.github.io/painel-mcti/
 ```
 
-Atalhos continuam valendo: `.../painel-mcti/#BR` abre o consolidado nacional e `.../#SP` abre um estado.
+Atalhos continuam valendo: `https://fabiocantoadv.github.io/painel-mcti/#BR` abre o consolidado nacional e `https://fabiocantoadv.github.io/painel-mcti/#SP` abre um estado.
 
 ## 4. Atualizar depois de mexer nas planilhas
 
