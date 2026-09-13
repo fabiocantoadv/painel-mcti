@@ -17,6 +17,7 @@ const CORES = {
   'RNP':'#7c3aed',                  // roxo
   'Secretarias':'#64748b',          // cinza-ardósia
   'Unidades Vinculadas':'#b45309',  // âmbar escuro
+  'Não detalhado':'#cbd5e1',
   'Outros':'#94a3b8'
 };
 const COR_ANTERIOR = '#cbd5e1';     // séries de 2019–2022 nos comparativos
@@ -303,6 +304,9 @@ function renderBrasil(){
   // soma nacional por instituição (a partir dos itens do consolidado de cada UF)
   const porGrupo = {};
   ufs.forEach(u=>(u.itens||[]).forEach(i=>{ porGrupo[i.grupo] = (porGrupo[i.grupo]||0) + i.value; }));
+  const somaItens = Object.values(porGrupo).reduce((a,v)=>a+v,0);
+  const resto = Math.round((((BRASIL&&BRASIL.totalBrasil)||soma) - somaItens) * 100) / 100;
+  if (resto > 1) porGrupo['Não detalhado'] = resto;
   const gruposOrdenados = Object.keys(porGrupo).sort((a,b)=>porGrupo[b]-porGrupo[a]);
 
   const seletor = ufs.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
@@ -422,21 +426,27 @@ function renderConsolidado(){
   const c = UF.consolidado || {};
   if (!c.itens || !c.itens.length) return vazio(el, 'Consolidado não disponível na planilha desta UF.');
 
+  const totalPainel = c.totalPainel || c.totalFonte || c.totalItens;
+  const naoDetalhado = Math.round(((totalPainel || 0) - (c.totalItens || 0)) * 100) / 100;
+  const itens = c.itens.concat(naoDetalhado > 1
+    ? [{label:'Itens do consolidado oficial não detalhados nesta planilha', value:naoDetalhado, grupo:'Não detalhado'}]
+    : []);
   const grupos = {};
-  c.itens.forEach(i=>{ grupos[i.grupo] = (grupos[i.grupo]||0) + i.value; });
+  itens.forEach(i=>{ grupos[i.grupo] = (grupos[i.grupo]||0) + i.value; });
   const chaves = Object.keys(grupos);
   const resumo = RESUMO[ufAtual] || {};
-  const div = resumo.divergencia || 0;
+  const ajuste = c.ajuste || 0;
   const lei = c.leiDoBem;
   const ant = c.anterior || {};
 
   el.innerHTML = `
     <div class="kpi-row">
-      <div class="kpi big"><div class="label">Total Rede MCTI (2023–2026)</div><div class="value">${fmtBRL(c.totalFonte)}</div>${ant.total?`<div class="sub">2019–2022: ${fmtBRL(ant.total)}</div>`:''}</div>
+      <div class="kpi big"><div class="label">Total Rede MCTI (2023–2026)</div><div class="value">${fmtBRL(totalPainel)}</div>${ant.total?`<div class="sub">2019–2022: ${fmtBRL(ant.total)}</div>`:''}</div>
       ${chaves.map(g=>kpi(esc(g), fmtBRL(grupos[g]), '', corDe(g))).join('')}
     </div>
 
-    ${div ? `<div class="note">Atenção: a soma dos itens listados (${fmtBRL(c.totalItens)}) difere do valor "Total" da planilha (${fmtBRL(c.totalFonte)}) em ${fmtBRL(Math.abs(div))}. O painel exibe o "Total" da fonte; vale conferir a fórmula de soma na planilha de origem.</div>` : ''}
+    ${ajuste ? `<div class="note">Total corrigido: a planilha informa ${fmtBRL(c.totalFonte)}, mas a célula de um dos itens está gravada como <em>texto</em> e é ignorada pela fórmula de soma do Excel. O painel usa a soma dos itens, ${fmtBRL(totalPainel)} (diferença de ${fmtBRL(ajuste)}). Vale corrigir o tipo da célula na planilha de origem.</div>` : ''}
+    ${naoDetalhado > 1 ? `<div class="note">O consolidado oficial (Total BR) desta UF é ${fmtBRL(naoDetalhado)} maior que a soma dos itens listados na planilha estadual — a diferença aparece na tabela como "não detalhado". Provavelmente a planilha da UF está defasada em relação ao consolidado nacional.</div>` : ''}
 
     <div class="grid-2">
       <div class="card">
@@ -444,8 +454,8 @@ function renderConsolidado(){
         <div class="table-scroll">
           <table>
             <thead><tr><th>Item</th><th>Grupo</th><th class="num">Valor</th></tr></thead>
-            <tbody>${c.itens.map(i=>`<tr><td><span class="tag-cor" style="background:${corDe(i.grupo)}"></span>${esc(i.label)}</td><td>${esc(i.grupo)}</td><td class="num">${fmtBRL(i.value)}</td></tr>`).join('')}
-            <tr><td><strong>Total</strong></td><td></td><td class="num"><strong>${fmtBRL(c.totalFonte)}</strong></td></tr></tbody>
+            <tbody>${itens.map(i=>`<tr><td><span class="tag-cor" style="background:${corDe(i.grupo)}"></span>${esc(i.label)}</td><td>${esc(i.grupo)}</td><td class="num">${fmtBRL(i.value)}</td></tr>`).join('')}
+            <tr><td><strong>Total</strong></td><td></td><td class="num"><strong>${fmtBRL(totalPainel)}</strong></td></tr></tbody>
           </table>
         </div>
         <p class="muted-note">A RNP não integra este consolidado: o investimento é nacional e nem sempre regionalizável por UF (ver aba RNP).</p>

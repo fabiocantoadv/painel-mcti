@@ -188,8 +188,14 @@ def extrai_consolidado(abas):
                     anterior['total'] = val; break
                 if val is not None: anterior.setdefault('itens', []).append({'label': rot, 'value': val})
 
+    total_itens = round(sum(i['value'] for i in itens), 2)
+    # Quando o "Total" da planilha diverge da soma dos itens (celula gravada como texto,
+    # que o SUM do Excel ignora), o painel passa a usar a soma dos itens.
+    divergente = total_fonte is not None and abs(total_itens - total_fonte) > 1
     return {'totalFonte': total_fonte,
-            'totalItens': round(sum(i['value'] for i in itens), 2),
+            'totalItens': total_itens,
+            'totalCorrigido': total_itens if divergente else (total_fonte if total_fonte is not None else total_itens),
+            'divergencia': round(total_itens - total_fonte, 2) if divergente else 0,
             'itens': itens, 'leiDoBem': lei, 'fonteRef': ref, 'anterior': anterior}
 
 def tabela_bolsas(L, r_hdr):
@@ -597,6 +603,7 @@ def main():
     if faltando: print('AVISO: sem planilha para: ' + ', '.join(faltando))
 
     resumo = {}
+    pendencias = []      # UFs em que a planilha estadual esta defasada frente ao Total BR
     for uf in sorted(arquivos):
         abas = ler_abas(arquivos[uf])
         dados = {
@@ -608,34 +615,85 @@ def main():
             'rnp': extrai_rnp(abas),
             'secretarias': extrai_secretarias(abas),
         }
+        c = dados['consolidado']
+        total_br = (por_uf_br.get(uf) or {}).get('total')     # Total BR.xlsx (consolidado oficial)
+        itens = c.get('totalItens') or 0
+        base = total_br if total_br else (c.get('totalFonte') or itens)
+        # Se a soma dos itens supera o consolidado oficial, o oficial deixou algum item de fora
+        # (em AL a celula "CNPq - Bolsas" esta gravada como texto e o SUM do Excel a ignora).
+        # Item presente nas abas mas ausente do consolidado da planilha (ex.: SETEC do AC,
+        # cuja celula de total esta com #REF!): se explicar exatamente a diferenca, entra na lista.
+        falta = round(base - itens, 2)
+        if falta > 1:
+            rotulos = {norm(i['label']) for i in c.get('itens', [])}
+            cand = []
+            for sec in SEC_PADRAO:
+                bloco = dados['secretarias'].get(sec.lower())
+                if bloco and bloco.get('total') and norm(sec) not in rotulos:
+                    cand.append({'label': sec, 'value': bloco['total'], 'grupo': 'Secretarias', 'origemAba': True})
+            for u in dados['secretarias'].get('unidadesVinculadas', []):
+                if u.get('total') and norm(u['sigla']) not in rotulos:
+                    cand.append({'label': u['sigla'], 'value': u['total'], 'grupo': 'Unidades Vinculadas', 'origemAba': True})
+            if cand and abs(sum(x['value'] for x in cand) - falta) <= 1:
+                c['itens'].extend(cand)
+                itens = round(itens + sum(x['value'] for x in cand), 2)
+                c['totalItens'] = itens
+                print('   COMPLETADO %s: %s vinham das abas e faltavam no consolidado da planilha'
+                      % (uf, ', '.join(x['label'] for x in cand)))
+        ajuste = round(itens - base, 2) if itens > base + 1 else 0
+        total = itens if ajuste else base
+        resumo[uf] = {'nome': UF_NOME[uf], 'regiao': (por_uf_br.get(uf) or {}).get('regiao'),
+                      'total': total, 'totalPlanilha': c.get('totalFonte'), 'totalItens': itens,
+                      'totalBR': total_br, 'ajuste': ajuste,
+                      'itens': c.get('itens', [])}
+        dados['consolidado']['totalPainel'] = total
+        dados['consolidado']['totalBR'] = total_br
+        dados['consolidado']['ajuste'] = ajuste
         with open(os.path.join(SAIDA, uf + '.js'), 'w', encoding='utf-8') as f:
             f.write('// Gerado por gerar_dados.py em %s - nao editar a mao\n' % datetime.date.today().isoformat())
             f.write('window.DADOS = window.DADOS || {};\nwindow.DADOS["%s"] = %s;\n' % (uf, js_dump(dados)))
-        c = dados['consolidado']
-        total = (por_uf_br.get(uf) or {}).get('total') or c.get('totalFonte')
-        resumo[uf] = {'nome': UF_NOME[uf], 'regiao': (por_uf_br.get(uf) or {}).get('regiao'),
-                      'total': total, 'totalPlanilha': c.get('totalFonte'), 'totalItens': c.get('totalItens'),
-                      'itens': c.get('itens', [])}
-        div = (c.get('totalItens') or 0) - (c.get('totalFonte') or 0)
-        resumo[uf]['divergencia'] = round(div, 2) if c.get('totalFonte') and abs(div) > 1 else 0
-        if resumo[uf]['divergencia']:
-            print('   AVISO %s: soma dos itens (%.2f) difere do Total da planilha (%.2f) em %.2f' % (
-                uf, c['totalItens'], c['totalFonte'], div))
+        if ajuste:
+            print('   CORRIGIDO %s: consolidado oficial %.2f -> soma dos itens %.2f (+%.2f)' % (uf, base, itens, ajuste))
+        elif total_br and abs(total_br - (c.get('totalFonte') or 0)) > 1:
+            pendencias.append((uf, c.get('totalFonte') or 0, total_br, round(total_br - (c.get('totalFonte') or 0), 2)))
         print('%s  total=%s  itens=%d  chamadas=%d  demandas_finep=%d  unid=%d' % (
             uf, ('%.2f' % total) if total else '-', len(c.get('itens', [])),
             len(dados['cnpq'].get('chamadasDetalhadas', [])),
             len(dados['finep'].get('porDemanda', [])),
             len(dados['secretarias'].get('unidadesVinculadas', []))))
 
+    # Totais nacionais e regionais recalculados com os totais corrigidos das UFs.
+    # Os valores originais de "Total BR.xlsx" ficam guardados para conferencia.
+    brasil['porRegiaoPlanilha'] = dict(brasil.get('porRegiao') or {})
+    brasil['totalBrasilPlanilha'] = brasil.get('totalBrasil')
+    regioes = {}
+    for uf, v in resumo.items():
+        reg = v.get('regiao')
+        if reg and v.get('total'): regioes[reg] = round(regioes.get(reg, 0) + v['total'], 2)
+    ordem = list((brasil.get('porRegiao') or {}).keys())
+    brasil['porRegiao'] = {r: regioes[r] for r in ordem if r in regioes} or regioes
+    brasil['totalBrasil'] = round(sum(v['total'] for v in resumo.values() if v.get('total')), 2)
+    brasil['ajustes'] = [
+        {'uf': uf, 'totalPlanilha': v['totalPlanilha'], 'totalBR': v['totalBR'],
+         'totalPainel': v['total'], 'diferenca': v['ajuste']}
+        for uf, v in sorted(resumo.items()) if v.get('ajuste')]
+    brasil['pendencias'] = [
+        {'uf': uf, 'totalUF': a, 'totalBR': b, 'diferenca': d} for uf, a, b, d in pendencias]
+
     with open(os.path.join(SAIDA, 'index.js'), 'w', encoding='utf-8') as f:
         f.write('// Gerado por gerar_dados.py em %s - nao editar a mao\n' % datetime.date.today().isoformat())
         f.write('const RESUMO = %s;\n' % js_dump(resumo))
         f.write('const BRASIL = %s;\n' % js_dump(brasil))
-    soma = sum(v['total'] for v in resumo.values() if v['total'])
+    soma = brasil['totalBrasil']
     print('\n%d UFs geradas em dados/' % len(resumo))
-    print('Soma das UFs: R$ %.2f' % soma)
-    if brasil.get('totalBrasil'):
-        print('Total BRASIL (planilha): R$ %.2f | diferenca: R$ %.2f' % (brasil['totalBrasil'], soma - brasil['totalBrasil']))
+    print('Total BRASIL (painel):   R$ %.2f' % soma)
+    if brasil.get('totalBrasilPlanilha'):
+        dif = soma - brasil['totalBrasilPlanilha']
+        print('Total BRASIL (Total BR.xlsx): R$ %.2f | ajuste aplicado: R$ %+.2f' % (brasil['totalBrasilPlanilha'], dif))
+    if pendencias:
+        print('\nPara conferir com quem mantem as planilhas — a planilha da UF esta menor que o Total BR:')
+        for uf, a, b, d in pendencias:
+            print('   %s: planilha da UF %.2f | Total BR %.2f | diferenca %+.2f' % (uf, a, b, d))
 
 if __name__ == '__main__':
     main()

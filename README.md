@@ -88,13 +88,23 @@ planilha. Nada é gravado nas planilhas de origem.
 
 ## Notas sobre os números
 
-- **Total do Brasil**: R$ 80.549.327.680,16 — a soma das 27 UFs bate exatamente com `Total BR.xlsx`.
-- **Alagoas**: a soma dos itens listados (R$ 490.329.085,60) supera o "Total" da planilha
-  (R$ 456.794.232,80) em exatamente R$ 33.534.852,80, valor de "CNPq — Bolsas". Indica que essa linha
-  ficou fora da fórmula de soma na planilha de origem. O painel exibe o "Total" da fonte e mostra um
-  aviso na aba Consolidado. Vale confirmar com quem mantém a planilha.
+- **Total do Brasil**: R$ 80.582.862.532,96 — soma das 27 UFs já com a correção de Alagoas descrita
+  abaixo. O `Total BR.xlsx` traz R$ 80.549.327.680,16, R$ 33.534.852,80 a menos.
+- **Alagoas (corrigido)**: na planilha de AL, a célula `Bolsas_CNPq!C17` está gravada como **texto**
+  (o conteúdo é a cadeia `R$ 33.534.852,80`, não o número). O consolidado puxa essa célula em `B6`, e
+  como `B15 = SUM(B6:B14)` ignora texto, o "Total" da planilha saía R$ 33.534.852,80 menor. O painel
+  passou a usar a soma dos itens (R$ 490.329.085,60) e avisa isso na aba Consolidado.
+  **Correção definitiva na planilha**: digitar `33534852,80` em `Bolsas_CNPq!C17` e formatar como
+  moeda, depois atualizar a linha de AL em `Total BR.xlsx` (que é um valor digitado, sem fórmula).
+  Feito isso, o aviso desaparece sozinho na próxima execução do gerador.
 - **SETEC no AC e no PA**: a célula de total está com `#REF!` na planilha; o painel soma os projetos
-  listados e sinaliza isso no card.
+  listados e sinaliza isso no card. No AC o SETEC também não aparecia no consolidado da planilha — o
+  gerador identificou que os R$ 12.440.000,00 da aba explicam exatamente a diferença para o
+  `Total BR.xlsx` e recolocou o item na composição.
+- **Planilhas estaduais defasadas frente ao `Total BR.xlsx`**: em AM, DF, PA, PB, PE e PI o consolidado
+  nacional é maior que o total da planilha da UF (de R$ 2 mi a R$ 21 mi). O painel adota o valor do
+  `Total BR.xlsx` e mostra a diferença na composição como "não detalhado", com aviso. O gerador lista
+  essas pendências no fim da execução, para conferência com quem mantém as planilhas.
 - **Embrapii em UFs sem unidade no estado** (AC, MT, PI, RR, entre outras): o valor exibido é o dos
   projetos de empresas daquela UF financiados por unidades de outros estados — é o mesmo critério usado
   no consolidado da planilha.
