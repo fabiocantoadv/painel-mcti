@@ -1,0 +1,20 @@
+Logos das instituições usadas na legenda da tela inicial do painel.
+
+Coloque aqui os arquivos oficiais, com estes nomes exatos:
+
+  cnpq.png       (ou cnpq.svg)
+  finep.png      (ou finep.svg)
+  embrapii.png   (ou embrapii.svg)
+  rnp.png        (ou rnp.svg)
+
+Formato: PNG com fundo transparente ou SVG. Altura mínima sugerida: 80 px
+(a página exibe em 28 px de altura, então arquivos maiores ficam nítidos em telas retina).
+
+Se o arquivo de uma instituição não estiver presente, a legenda mostra o nome dela em
+texto, como antes — nada quebra.
+
+Onde obter: os manuais de identidade visual e os arquivos oficiais estão nos sites
+das próprias instituições (CNPq, Finep, Embrapii e RNP).
+
+Para usar .svg em vez de .png, edite os atributos src no bloco "legenda-cores"
+do index.html.
