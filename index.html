@@ -16,9 +16,6 @@
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
   header.top{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;padding:20px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
   header.top h1{margin:0;font-size:1.35rem;font-weight:700;}
-  .marca-topo{display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
-  .logo-mcti{height:46px;width:auto;background:#fff;padding:7px 10px;border-radius:8px;display:block;}
-  @media (max-width:700px){.logo-mcti{height:36px;}}
   header.top p{margin:2px 0 0;font-size:.85rem;opacity:.85;}
   .badge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);padding:4px 10px;border-radius:20px;font-size:.75rem;}
   .badge-btn{color:#fff;font-family:inherit;font-size:.85rem;padding:8px 18px;cursor:pointer;transition:background .15s;}
@@ -127,12 +124,9 @@
 <body>
 
 <header class="top">
-  <div class="marca-topo">
-    <img class="logo-mcti" src="logos/mcti.png" alt="Ministério da Ciência, Tecnologia e Inovação" onerror="this.remove()">
-    <div>
-      <h1>Painel de Investimentos MCTI por Estado</h1>
-      <p>Rede MCTI — CNPq · Finep · Embrapii · RNP · Secretarias Finalísticas</p>
-    </div>
+  <div>
+    <h1>Painel de Investimentos MCTI por Estado</h1>
+    <p>Rede MCTI — CNPq · Finep · Embrapii · RNP · Secretarias Finalísticas</p>
   </div>
   <button class="badge badge-btn" onclick="showMetodologia()">Metodologia</button>
 </header>
