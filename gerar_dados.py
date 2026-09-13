@@ -654,8 +654,9 @@ def main():
             f.write('window.DADOS = window.DADOS || {};\nwindow.DADOS["%s"] = %s;\n' % (uf, js_dump(dados)))
         if ajuste:
             print('   CORRIGIDO %s: consolidado oficial %.2f -> soma dos itens %.2f (+%.2f)' % (uf, base, itens, ajuste))
-        elif total_br and abs(total_br - (c.get('totalFonte') or 0)) > 1:
-            pendencias.append((uf, c.get('totalFonte') or 0, total_br, round(total_br - (c.get('totalFonte') or 0), 2)))
+        elif round(base - itens, 2) > 1:
+            # sobra do consolidado oficial que a planilha da UF nao detalha
+            pendencias.append((uf, c.get('totalFonte') or 0, total_br, round(base - itens, 2)))
         print('%s  total=%s  itens=%d  chamadas=%d  demandas_finep=%d  unid=%d' % (
             uf, ('%.2f' % total) if total else '-', len(c.get('itens', [])),
             len(dados['cnpq'].get('chamadasDetalhadas', [])),
