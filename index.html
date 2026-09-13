@@ -16,6 +16,9 @@
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
   header.top{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;padding:20px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
   header.top h1{margin:0;font-size:1.35rem;font-weight:700;}
+  .marca-topo{display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+  .logo-mcti{height:46px;width:auto;background:#fff;padding:7px 10px;border-radius:8px;display:block;}
+  @media (max-width:700px){.logo-mcti{height:36px;}}
   header.top p{margin:2px 0 0;font-size:.85rem;opacity:.85;}
   .badge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);padding:4px 10px;border-radius:20px;font-size:.75rem;}
   .badge-btn{color:#fff;font-family:inherit;font-size:.85rem;padding:8px 18px;cursor:pointer;transition:background .15s;}
@@ -58,7 +61,8 @@
   .tag-cor{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:middle;}
   .legenda-cores{display:flex;gap:16px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:.9rem;color:var(--muted);}
   .legenda-cores span{display:inline-flex;align-items:center;gap:7px;}
-  .legenda-cores .logo-inst{height:28px;width:auto;max-width:120px;object-fit:contain;display:block;}
+  .legenda-cores .logo-inst{width:auto;max-width:150px;object-fit:contain;display:block;}
+  .legenda-cores .legenda-titulo{font-weight:600;color:var(--primary);}
   .legenda-cores .tag-cor{width:11px;height:11px;}
   .escala{display:flex;align-items:center;gap:5px;margin:22px 0 2px;font-size:.85rem;color:var(--muted);}
   .escala i{width:30px;height:12px;border-radius:2px;display:inline-block;}
@@ -121,9 +125,12 @@
 <body>
 
 <header class="top">
-  <div>
-    <h1>Painel de Investimentos MCTI por Estado</h1>
-    <p>Rede MCTI — CNPq · Finep · Embrapii · RNP · Secretarias Finalísticas</p>
+  <div class="marca-topo">
+    <img class="logo-mcti" src="logos/mcti.png" alt="Ministério da Ciência, Tecnologia e Inovação" onerror="this.remove()">
+    <div>
+      <h1>Painel de Investimentos MCTI por Estado</h1>
+      <p>Rede MCTI — CNPq · Finep · Embrapii · RNP · Secretarias Finalísticas</p>
+    </div>
   </div>
   <button class="badge badge-btn" onclick="showMetodologia()">Metodologia</button>
 </header>
@@ -147,10 +154,11 @@
         </div>
         <p class="muted-note">Passe o mouse sobre um estado para ver o total investido.</p>
         <div class="legenda-cores">
-          <span><i class="tag-cor" style="background:#1c6ea4"></i><img class="logo-inst" src="logos/cnpq.png" alt="CNPq" onerror="this.replaceWith(document.createTextNode(this.alt))"></span>
-          <span><i class="tag-cor" style="background:#1b998b"></i><img class="logo-inst" src="logos/finep.png" alt="Finep" onerror="this.replaceWith(document.createTextNode(this.alt))"></span>
-          <span><i class="tag-cor" style="background:#f0a202"></i><img class="logo-inst" src="logos/embrapii.png" alt="Embrapii" onerror="this.replaceWith(document.createTextNode(this.alt))"></span>
-          <span><i class="tag-cor" style="background:#7c3aed"></i><img class="logo-inst" src="logos/rnp-marca.png" alt="RNP" onerror="this.replaceWith(document.createTextNode(this.alt))"></span>
+          <span class="legenda-titulo">Rede MCTI:</span>
+          <img class="logo-inst" style="height:31px" src="logos/cnpq.png" alt="CNPq" onerror="this.replaceWith(document.createTextNode(this.alt))">
+          <img class="logo-inst" style="height:32px" src="logos/finep.png" alt="Finep" onerror="this.replaceWith(document.createTextNode(this.alt))">
+          <img class="logo-inst" style="height:24px" src="logos/embrapii.png" alt="Embrapii" onerror="this.replaceWith(document.createTextNode(this.alt))">
+          <img class="logo-inst" style="height:27px" src="logos/rnp-marca.png" alt="RNP" onerror="this.replaceWith(document.createTextNode(this.alt))">
           <span><i class="tag-cor" style="background:#64748b"></i> Secretarias</span>
           <span><i class="tag-cor" style="background:#b45309"></i> Unidades vinculadas</span>
         </div>
