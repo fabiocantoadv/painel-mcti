@@ -47,7 +47,7 @@
   .modal-box button{margin-top:14px;background:var(--primary);color:#fff;border:none;padding:8px 18px;border-radius:8px;cursor:pointer;font-size:.85rem;}
 
   /* DASHBOARD VIEW */
-  #dashboard-view, #brasil-view{display:none;}
+  #dashboard-view, #brasil-view, #metodologia-view{display:none;}
   .cta{display:inline-flex;align-items:center;gap:8px;background:var(--primary);color:#fff;border:none;padding:14px 26px;border-radius:10px;cursor:pointer;font-size:1.02rem;font-weight:600;margin-top:6px;}
   .cta:hover{background:var(--primary-light);}
   .cta.ghost{background:#eef2f7;color:var(--primary);border:1px solid var(--border);}
@@ -136,6 +136,7 @@
         <p class="body-text"><strong>Clique em um estado</strong> para abrir o painel daquela UF, ou veja o <strong>consolidado nacional</strong> com o total do Brasil, os totais por região e o ranking das 27 unidades da federação.</p>
         <div class="acoes-home">
           <button class="cta" onclick="showBrasil()">Ver o consolidado nacional ›</button>
+          <button class="cta ghost" onclick="showMetodologia()">Metodologia</button>
         </div>
         <div class="escala">
           menor
@@ -155,9 +156,27 @@
     </div>
   </section>
 
+  <!-- METODOLOGIA -->
+  <section id="metodologia-view">
+    <div class="acoes-home" style="margin:0 0 14px">
+      <button class="back-btn" style="margin:0" onclick="showMap()">‹ Voltar ao mapa</button>
+      <button class="back-btn" style="margin:0" onclick="showBrasil()">Consolidado nacional ›</button>
+    </div>
+    <div class="dash-title">
+      <h2>Metodologia</h2>
+      <span>Como os dados do painel são apurados</span>
+    </div>
+    <div class="card">
+      <p class="body-text">Conteúdo em elaboração.</p>
+    </div>
+  </section>
+
   <!-- CONSOLIDADO NACIONAL -->
   <section id="brasil-view">
-    <button class="back-btn" onclick="showMap()">‹ Voltar ao mapa</button>
+    <div class="acoes-home" style="margin:0 0 14px">
+      <button class="back-btn" style="margin:0" onclick="showMap()">‹ Voltar ao mapa</button>
+      <button class="back-btn" style="margin:0" onclick="showMetodologia()">Metodologia</button>
+    </div>
     <div class="dash-title">
       <h2>Brasil — consolidado da Rede MCTI</h2>
       <span>CNPq · Finep · Embrapii · Secretarias Finalísticas (2023–2026)</span>
@@ -170,6 +189,7 @@
     <div class="acoes-home" style="margin:0 0 14px">
       <button class="back-btn" style="margin:0" onclick="showMap()">‹ Voltar ao mapa</button>
       <button class="back-btn" style="margin:0" onclick="showBrasil()">Consolidado nacional ›</button>
+      <button class="back-btn" style="margin:0" onclick="showMetodologia()">Metodologia</button>
     </div>
     <div class="dash-title">
       <h2 id="dash-state-name">—</h2>

@@ -268,7 +268,7 @@ function buildMap(){
 
 // ---------- navegação entre telas ----------
 function mostrarTela(id){
-  ['map-view','brasil-view','dashboard-view'].forEach(t=>{
+  ['map-view','brasil-view','dashboard-view','metodologia-view'].forEach(t=>{
     document.getElementById(t).style.display = (t === id) ? 'block' : 'none';
   });
   window.scrollTo({top:0, behavior:'smooth'});
@@ -285,6 +285,12 @@ function showBrasil(){
   mostrarTela('brasil-view');
   renderBrasil();
   if (history.replaceState) history.replaceState(null,'','#BR');
+}
+
+function showMetodologia(){
+  destroyCharts();
+  mostrarTela('metodologia-view');
+  if (history.replaceState) history.replaceState(null,'','#METODOLOGIA');
 }
 
 function openModal(text){
@@ -880,7 +886,8 @@ document.addEventListener('DOMContentLoaded', ()=>{
   buildMap();
   initTabs();
   const hash = (location.hash||'').replace('#','').toUpperCase();
-  if (hash === 'BR') showBrasil();
+  if (hash === 'METODOLOGIA') showMetodologia();
+  else if (hash === 'BR') showBrasil();
   else if (hash && RESUMO[hash]) abrirUF(hash);
   else mostrarTela('map-view');
 });
