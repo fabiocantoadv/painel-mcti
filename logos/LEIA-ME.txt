@@ -18,3 +18,11 @@ das próprias instituições (CNPq, Finep, Embrapii e RNP).
 
 Para usar .svg em vez de .png, edite os atributos src no bloco "legenda-cores"
 do index.html.
+
+--- arquivos atuais ---
+cnpq.png       CNPq, do portal de identidade visual do CNPq
+finep.png      Finep, do site institucional
+embrapii.png   Embrapii, enviada pelo Fabio (fundo branco removido)
+rnp.png        RNP, assinatura completa (marca + "Educação, Pesquisa e Inovação em Rede")
+rnp-marca.png  RNP, só a marca — é esta que a legenda usa, porque a assinatura
+               completa fica ilegível a 28 px de altura
