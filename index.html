@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Investimentos MCTI por Estado</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="geodata.js"></script>
+<style>
+  :root{
+    --bg:#f2f5f9; --panel:#ffffff; --primary:#0b3d63; --primary-light:#1c6ea4;
+    --accent:#1b998b; --accent-dark:#137066; --amber:#f0a202; --text:#1f2937;
+    --muted:#64748b; --border:#e2e8f0; --note:#92400e; --note-bg:#fff7ed;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
+  header.top{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;padding:20px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+  header.top h1{margin:0;font-size:1.35rem;font-weight:700;}
+  header.top p{margin:2px 0 0;font-size:.85rem;opacity:.85;}
+  .badge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);padding:4px 10px;border-radius:20px;font-size:.75rem;}
+  main{max-width:1280px;margin:0 auto;padding:24px 18px 60px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+
+  /* MAP VIEW */
+  #map-view .card{padding:28px 32px;}
+  #map-view .map-wrap{display:flex;gap:44px;flex-wrap:wrap;align-items:center;justify-content:center;min-height:calc(100vh - 230px);}
+  #map-view svg{width:clamp(340px,42vw,600px);max-width:100%;height:auto;flex:0 0 auto;}
+  #map-view .map-info{flex:1 1 380px;max-width:620px;}
+  #map-view .map-info h2{font-size:1.55rem;line-height:1.25;margin-bottom:14px;}
+  #map-view .map-info .body-text{font-size:1.05rem;line-height:1.7;}
+  #map-view .muted-note{font-size:.9rem;margin-top:10px;}
+  path.state{stroke:#fff;stroke-width:.9;cursor:pointer;transition:fill .15s;}
+  path.state.no-data{fill:#cbd5e1;}
+  path.state.no-data:hover{fill:#94a3b8;}
+  path.state.has-data:hover{opacity:.75;}
+  #brasil-resumo{margin-top:18px;}
+  .map-info{flex:1;min-width:240px;}
+  .map-info h2{margin-top:0;font-size:1.1rem;color:var(--primary);}
+  .legend{display:flex;gap:18px;margin:14px 0;font-size:.85rem;color:var(--muted);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:12px;height:12px;border-radius:3px;display:inline-block;}
+  .dot.on{background:var(--accent);} .dot.off{background:#cbd5e1;}
+  .tooltip{position:fixed;pointer-events:none;background:#111827;color:#fff;padding:5px 10px;border-radius:6px;font-size:.78rem;opacity:0;transition:opacity .1s;z-index:50;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:100;}
+  .modal-overlay.show{display:flex;}
+  .modal-box{background:#fff;border-radius:12px;padding:22px 24px;max-width:340px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2);}
+  .modal-box button{margin-top:14px;background:var(--primary);color:#fff;border:none;padding:8px 18px;border-radius:8px;cursor:pointer;font-size:.85rem;}
+
+  /* DASHBOARD VIEW */
+  #dashboard-view, #brasil-view{display:none;}
+  .cta{display:inline-flex;align-items:center;gap:8px;background:var(--primary);color:#fff;border:none;padding:14px 26px;border-radius:10px;cursor:pointer;font-size:1.02rem;font-weight:600;margin-top:6px;}
+  .cta:hover{background:var(--primary-light);}
+  .cta.ghost{background:#eef2f7;color:var(--primary);border:1px solid var(--border);}
+  .cta.ghost:hover{background:#e2e8f0;}
+  .acoes-home{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .tag-cor{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:middle;}
+  .legenda-cores{display:flex;gap:16px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:.9rem;color:var(--muted);}
+  .legenda-cores span{display:inline-flex;align-items:center;gap:7px;}
+  .legenda-cores .tag-cor{width:11px;height:11px;}
+  .escala{display:flex;align-items:center;gap:5px;margin:22px 0 2px;font-size:.85rem;color:var(--muted);}
+  .escala i{width:30px;height:12px;border-radius:2px;display:inline-block;}
+  .back-btn{background:none;border:1px solid var(--border);color:var(--primary);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:.85rem;margin-bottom:14px;}
+  .back-btn:hover{background:#eef2f7;}
+  .dash-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
+  .dash-title h2{margin:0;color:var(--primary);font-size:1.4rem;}
+  .dash-title span{color:var(--muted);font-size:.85rem;}
+
+  nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0;border-bottom:2px solid var(--border);}
+  nav.tabs button{background:none;border:none;padding:10px 16px;font-size:.88rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;}
+  nav.tabs button.active{color:var(--primary);border-bottom-color:var(--accent);}
+  nav.tabs button:hover{color:var(--primary);}
+
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:20px;}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;min-width:0;}
+  .kpi .label{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:4px;}
+  .kpi .value{font-size:clamp(1rem,2.4vw,1.25rem);font-weight:700;color:var(--primary);overflow-wrap:anywhere;line-height:1.3;}
+  .kpi.big{grid-column:1 / -1;}
+  .kpi.big .value{font-size:clamp(1.3rem,3.2vw,1.9rem);}
+  .kpi .sub{font-size:.72rem;color:var(--muted);margin-top:2px;}
+
+  .grid-2{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;}
+  @media (max-width:820px){.grid-2{grid-template-columns:1fr;} #map-view .map-wrap{flex-direction:column;min-height:0;} #map-view .card{padding:20px;} #map-view .map-info h2{font-size:1.3rem;} #map-view .map-info .body-text{font-size:.98rem;}}
+
+  h3.section-h{font-size:.95rem;color:var(--primary);margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+  table{width:100%;border-collapse:collapse;font-size:.82rem;}
+  table th{background:#f8fafc;text-align:left;padding:7px 10px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap;}
+  table td{padding:7px 10px;border-bottom:1px solid #f1f5f9;}
+  table tr:hover td{background:#fafcfe;}
+  .table-scroll{max-height:340px;overflow:auto;border:1px solid var(--border);border-radius:10px;}
+  .table-scroll table{font-size:.78rem;}
+  .num{text-align:right;font-variant-numeric:tabular-nums;}
+
+  .note{background:var(--note-bg);border:1px solid #fde68a;color:var(--note);font-size:.8rem;padding:10px 14px;border-radius:10px;margin:10px 0;}
+  .muted-note{color:var(--muted);font-size:.78rem;margin-top:6px;}
+
+  .subnav{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 16px;}
+  .subnav button{background:#eef2f7;border:1px solid var(--border);color:var(--primary);padding:6px 14px;border-radius:20px;font-size:.8rem;cursor:pointer;}
+  .subnav button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+  .chart-box{position:relative;height:260px;}
+  .chart-box.grande{height:clamp(340px,46vh,460px);}
+  .subnav.tipos{margin:0 0 6px;}
+  .valores-toggle{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin:0 0 8px;cursor:pointer;user-select:none;}
+  .valores-toggle input{accent-color:var(--primary);width:14px;height:14px;cursor:pointer;}
+  .subnav.tipos button{font-size:.78rem;padding:5px 12px;}
+  .subnav.tipos button:disabled{opacity:.45;cursor:not-allowed;}
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .card + .card{margin-top:16px;}
+  ul.narrative li{margin-bottom:6px;font-size:.86rem;line-height:1.5;}
+  p.body-text{font-size:.86rem;line-height:1.6;color:#374151;}
+  footer{text-align:center;color:var(--muted);font-size:.75rem;padding:20px 0 40px;}
+  a{color:var(--primary-light);}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <h1>Painel de Investimentos MCTI por Estado</h1>
+    <p>Rede MCTI — CNPq · Finep · Embrapii · RNP · Secretarias Finalísticas</p>
+  </div>
+  <span class="badge" id="updated-badge">27 UFs · dados de setembro/2026</span>
+</header>
+
+<main>
+
+  <!-- MAP VIEW -->
+  <section id="map-view" class="card">
+    <div class="map-wrap">
+      <svg id="brazil-map" viewBox="0 0 520 560" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="map-info">
+        <h2>Investimentos da Rede MCTI (2023–2026)</h2>
+        <p class="body-text"><strong>Clique em um estado</strong> para abrir o painel daquela UF, ou veja o <strong>consolidado nacional</strong> com o total do Brasil, os totais por região e o ranking das 27 unidades da federação.</p>
+        <div class="acoes-home">
+          <button class="cta" onclick="showBrasil()">Ver o consolidado nacional ›</button>
+        </div>
+        <div class="escala">
+          menor
+          <i style="background:#d7efe9"></i><i style="background:#a5ddd2"></i><i style="background:#6ec9b7"></i><i style="background:#3aae99"></i><i style="background:#1b998b"></i><i style="background:#0f766e"></i><i style="background:#0b3d63"></i>
+          maior investimento
+        </div>
+        <p class="muted-note">Passe o mouse sobre um estado para ver o total investido.</p>
+        <div class="legenda-cores">
+          <span><i class="tag-cor" style="background:#1c6ea4"></i> CNPq</span>
+          <span><i class="tag-cor" style="background:#1b998b"></i> Finep</span>
+          <span><i class="tag-cor" style="background:#f0a202"></i> Embrapii</span>
+          <span><i class="tag-cor" style="background:#7c3aed"></i> RNP</span>
+          <span><i class="tag-cor" style="background:#64748b"></i> Secretarias</span>
+          <span><i class="tag-cor" style="background:#b45309"></i> Unidades vinculadas</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONSOLIDADO NACIONAL -->
+  <section id="brasil-view">
+    <button class="back-btn" onclick="showMap()">‹ Voltar ao mapa</button>
+    <div class="dash-title">
+      <h2>Brasil — consolidado da Rede MCTI</h2>
+      <span>CNPq · Finep · Embrapii · Secretarias Finalísticas (2023–2026)</span>
+    </div>
+    <div id="brasil-resumo"></div>
+  </section>
+
+  <!-- DASHBOARD VIEW -->
+  <section id="dashboard-view">
+    <div class="acoes-home" style="margin:0 0 14px">
+      <button class="back-btn" style="margin:0" onclick="showMap()">‹ Voltar ao mapa</button>
+      <button class="back-btn" style="margin:0" onclick="showBrasil()">Consolidado nacional ›</button>
+    </div>
+    <div class="dash-title">
+      <h2 id="dash-state-name">—</h2>
+      <span>Investimentos Rede MCTI — Governo Federal (2023–2026)</span>
+    </div>
+
+    <nav class="tabs" id="main-tabs">
+      <button data-tab="consolidado" class="active">Valor Consolidado Atual</button>
+      <button data-tab="cnpq" data-cor="CNPq">CNPq</button>
+      <button data-tab="finep" data-cor="Finep">Finep</button>
+      <button data-tab="embrapii" data-cor="Embrapii">Embrapii</button>
+      <button data-tab="rnp" data-cor="RNP">RNP</button>
+      <button data-tab="secretarias" data-cor="Secretarias">Secretarias</button>
+    </nav>
+
+    <div id="tab-consolidado" class="tab-panel active"></div>
+    <div id="tab-cnpq" class="tab-panel"></div>
+    <div id="tab-finep" class="tab-panel"></div>
+    <div id="tab-embrapii" class="tab-panel"></div>
+    <div id="tab-rnp" class="tab-panel"></div>
+    <div id="tab-secretarias" class="tab-panel"></div>
+  </section>
+
+  <footer>
+    Fonte dos dados: planilhas "MODELO_ATUALIZADO_Consolidado" de cada UF (pasta INVESTIMENTOS_MCTI_Consolidados por estado) · Painel gerado por gerar_dados.py a partir dos dados informados pelas unidades da Rede MCTI.
+  </footer>
+</main>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div id="modal-text">Dados ainda não disponíveis.</div>
+    <button onclick="closeModal()">Entendi</button>
+  </div>
+</div>
+
+<script src="dados/index.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

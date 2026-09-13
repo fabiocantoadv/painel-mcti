@@ -1,0 +1,14 @@
+# preview antigo de site (node_modules, ~758 MB) — nunca versionar
+.sites-preview/
+
+# versão anterior do painel (só RS)
+legado/
+
+# planilhas de origem (18 MB, marcadas como "em andamento")
+# Para versionar as planilhas junto, comente a linha abaixo.
+INVESTIMENTOS_MCTI_Consolidados por estado (em andamento) - MODELO ATUALIZADO/
+
+# sistema / python
+.DS_Store
+__pycache__/
+*.pyc
