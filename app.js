@@ -642,7 +642,7 @@ function renderFinep(){
 
   el.innerHTML = `
     <div class="kpi-row">
-      <div class="kpi big" style="border-left:4px solid ${COR}"><div class="label">Total Finep (2023 – maio/2026)</div><div class="value">${fmtBRL(f.total2326)}</div></div>
+      <div class="kpi big" style="border-left:4px solid ${COR}"><div class="label">Total Finep (2023 – outubro/2026)</div><div class="value">${fmtBRL(f.total2326)}</div></div>
       ${kpi('Projetos contratados', fmtNum(f.projetos2326), '', COR)}
       ${kpi('Instrumentos financeiros', (f.instrumentos||[]).length, 'categorias distintas', COR)}
       ${kpi('Demandas (chamadas/editais)', (f.porDemanda||[]).length, '', COR)}
@@ -711,7 +711,7 @@ function renderEmbrapii(){
 
   el.innerHTML = `
     <div class="kpi-row">
-      <div class="kpi big" style="border-left:4px solid ${COR}"><div class="label">Valor total (2023 – abril/2026)</div><div class="value">${fmtBRL(e.valorTotal)}</div>${e.semUnidades?'<div class="sub">Sem unidade Embrapii no estado — valor referente a projetos de empresas da UF financiados por unidades de outros estados.</div>':''}</div>
+      <div class="kpi big" style="border-left:4px solid ${COR}"><div class="label">Valor total (2023 – outubro/2026)</div><div class="value">${fmtBRL(e.valorTotal)}</div>${e.semUnidades?'<div class="sub">Sem unidade Embrapii no estado — valor referente a projetos de empresas da UF financiados por unidades de outros estados.</div>':''}</div>
       ${kpi('Projetos financiados', fmtNum(e.projetos2326), '', COR)}
       ${kpi('Unidades Embrapii ativas', fmtNum(e.unidadesAtivas), '', COR)}
       ${kpi('Empresas atendidas', fmtNum(e.empresasAtendidas), '', COR)}

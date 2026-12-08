@@ -19,8 +19,26 @@ except ImportError:
     sys.exit("ERRO: openpyxl nao instalado. Rode: pip3 install openpyxl")
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
-BASE = os.path.join(RAIZ, "INVESTIMENTOS_MCTI_Consolidados por estado (em andamento) - MODELO ATUALIZADO")
-SAIDA = os.path.join(RAIZ, "dados")
+
+# Pasta das planilhas. Ordem de precedencia:
+#   1) argumento na linha de comando:  python3 gerar_dados.py "/caminho/das/planilhas"
+#   2) variavel de ambiente PAINEL_BASE
+#   3) primeira pasta "INVESTIMENTOS_MCTI_*" encontrada ao lado do script ou um nivel acima
+def _descobre_base():
+    for arg in sys.argv[1:]:
+        if not arg.startswith('-'):
+            return os.path.abspath(arg)
+    if os.environ.get('PAINEL_BASE'):
+        return os.path.abspath(os.environ['PAINEL_BASE'])
+    for raiz in (RAIZ, os.path.dirname(RAIZ)):
+        achados = sorted(d for d in glob.glob(os.path.join(raiz, 'INVESTIMENTOS_MCTI_*'))
+                         if os.path.isdir(d))
+        if achados:
+            return achados[-1]
+    return os.path.join(RAIZ, "INVESTIMENTOS_MCTI_Consolidados por estado (em andamento) - MODELO ATUALIZADO")
+
+BASE = _descobre_base()
+SAIDA = os.environ.get('PAINEL_SAIDA') or os.path.join(RAIZ, "dados")
 
 UF_NOME = {
  'AC':'Acre','AL':'Alagoas','AM':'Amazonas','AP':'Amapá','BA':'Bahia','CE':'Ceará',
@@ -104,10 +122,28 @@ def valor_de(linhas, rotulo, inicio=0, exato=False):
         if n is not None: return n
     return None
 
+# Mes de corte do ciclo atual. As planilhas trazem o rotulo do ano parcial de 2026 em
+# formatos variados ("2026 (ate maio)", "2026 (ate abril)", "ate 10/2026", "2026*"),
+# as vezes defasados em relacao aos valores. Aqui o rotulo e normalizado; os valores
+# nao sao tocados.
+MES_CORTE = os.environ.get('PAINEL_MES_CORTE', 'outubro')
+ANO_CORTE = '2026'
+_RE_PARCIAL = re.compile(r'(at[eé]|/)', re.I)
+
+def normaliza_ano(rot):
+    """Uniformiza o rotulo de um ano parcial; devolve o rotulo original nos demais casos."""
+    t = txt(rot)
+    if not t: return t
+    if t.strip() == ANO_CORTE:            # "2026" sozinho: o ano corrente e sempre parcial
+        return '%s (até %s)' % (ANO_CORTE, MES_CORTE)
+    if ANO_CORTE in t and (_RE_PARCIAL.search(t) or t.strip().endswith('*')):
+        return '%s (até %s)' % (ANO_CORTE, MES_CORTE)
+    return t
+
 def ano_txt(v):
     n = num(v)
-    if n is not None and 1900 < n < 2100: return str(int(n))
-    return txt(v)
+    if n is not None and 1900 < n < 2100: return normaliza_ano(str(int(n)))
+    return normaliza_ano(txt(v))
 
 def celula(linhas, r, c):
     try:
@@ -328,7 +364,8 @@ def extrai_finep(abas):
             if t:
                 m = re.search(r'(20\d\d)', t)
                 if m and 'total' not in norm(t):
-                    anos.append(m.group(1) + ('*' if 'até' in t.lower() else ''))
+                    anos.append(('%s (até %s)' % (ANO_CORTE, MES_CORTE))
+                                if m.group(1) == ANO_CORTE else m.group(1))
     d['porAno'] = [{'ano': a, 'projetos': p, 'valor': v} for a, p, v in zip(anos, proj, vals)]
     d['projetos2326'] = proj[-1] if proj else None
     d['total2326'] = vals[-1] if vals else None
@@ -567,7 +604,20 @@ def extrai_secretarias(abas):
 def extrai_brasil():
     caminho = os.path.join(BASE, 'BRASIL', 'Total BR.xlsx')
     if not os.path.exists(caminho): return {}, {}
-    L = list(ler_abas(caminho).values())[0]
+    # O arquivo pode ter mais de uma aba (ex.: "Brasil_MCTI" com o fechamento antigo e
+    # "ate outubro  Brasil_MCTI" com o atual). Usa-se a ultima aba que traga dados por UF,
+    # que por convencao do arquivo e a mais recente.
+    abas_br = ler_abas(caminho)
+    def _tem_uf(linhas):
+        return sum(1 for ln in linhas
+                   if len(ln) > 1 and txt(ln[1]) and len(txt(ln[1])) == 2
+                   and txt(ln[1]).upper() in UF_NOME) >= 20
+    candidatas = [(nome, linhas) for nome, linhas in abas_br.items() if _tem_uf(linhas)]
+    if not candidatas:
+        candidatas = list(abas_br.items())
+    nome_aba, L = candidatas[-1]
+    if len(abas_br) > 1:
+        print('Total BR.xlsx: usando a aba "%s" (de %d abas)' % (nome_aba, len(abas_br)))
     por_uf, por_regiao, regiao_atual = {}, {}, None
     for linha in L:
         reg, uf, est, tot = (list(linha) + [None] * 4)[:4]
@@ -589,6 +639,8 @@ def js_dump(obj):
 def main():
     if not os.path.isdir(BASE):
         sys.exit('ERRO: pasta de planilhas nao encontrada:\n  ' + BASE)
+    print('Planilhas: ' + BASE)
+    print('Saida    : ' + SAIDA + '\n')
     os.makedirs(SAIDA, exist_ok=True)
     por_uf_br, brasil = extrai_brasil()
 
