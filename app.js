@@ -672,7 +672,7 @@ function renderFinep(){
     ${(f.porDemanda&&f.porDemanda.length)?`<div class="card">
       <h3 class="section-h">Valor Finep por demanda (chamadas, editais e programas)</h3>
       <div class="table-scroll">
-        <table><thead><tr><th>Demanda</th>${anosD.slice(0,-1).map(a=>`<th class="num">${esc(a)}</th>`).join('')}<th class="num">Total</th></tr></thead>
+        <table><thead><tr><th>Demanda</th>${anosD.map(a=>`<th class="num">${esc(a)}</th>`).join('')}<th class="num">Total</th></tr></thead>
         <tbody>${f.porDemanda.map(d=>`<tr><td>${esc(d.demanda)}</td>${d.anos.map(v=>`<td class="num">${v?fmtBRL(v):'—'}</td>`).join('')}<td class="num"><strong>${fmtBRL(d.total)}</strong></td></tr>`).join('')}</tbody></table>
       </div>
     </div>`:''}
