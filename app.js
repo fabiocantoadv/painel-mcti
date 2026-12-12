@@ -17,7 +17,7 @@ const CORES = {
   'RNP':'#7c3aed',                  // roxo
   'Secretarias':'#64748b',          // cinza-ardósia
   'Unidades Vinculadas':'#b45309',  // âmbar escuro
-  'Projetos nacionais':'#be185d',   // magenta
+  'Projetos nacionais':'#15803d',   // verde
   'Não detalhado':'#cbd5e1',
   'Outros':'#94a3b8'
 };
@@ -145,6 +145,9 @@ const pluginValores = {
     ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tipo = chart.config.type;
+    const sc = chart.options.scales || {};
+    const empilhado = tipo === 'bar' && !!((sc.x && sc.x.stacked) || (sc.y && sc.y.stacked));
+    const visiveis = chart.data.datasets.filter((d, di)=>!chart.getDatasetMeta(di).hidden).length;
     chart.data.datasets.forEach((ds, di)=>{
       const meta = chart.getDatasetMeta(di);
       if (meta.hidden) return;
@@ -160,6 +163,15 @@ const pluginValores = {
           const rotulo = total ? texto + ' · ' + ((v/total)*100).toFixed(1) + '%' : texto;
           ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.strokeText(rotulo, p.x, p.y);
           ctx.fillStyle = '#fff'; ctx.fillText(rotulo, p.x, p.y);
+        } else if (empilhado){
+          // barras empilhadas: rótulo no centro do segmento, só se couber
+          const horizontal = chart.options.indexAxis === 'y';
+          const tam = horizontal ? Math.abs(el.x - el.base) : Math.abs(el.base - el.y);
+          if (tam < 16 || (visiveis === 1 && !horizontal)) return;   // série única: só o total no topo
+          const x = horizontal ? (el.x + el.base) / 2 : el.x;
+          const y = horizontal ? el.y : (el.y + el.base) / 2;
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.strokeText(texto, x, y);
+          ctx.fillStyle = '#fff'; ctx.fillText(texto, x, y);
         } else {
           const horizontal = chart.options.indexAxis === 'y';
           const x = horizontal ? el.x + 4 : el.x;
@@ -171,6 +183,23 @@ const pluginValores = {
         }
       });
     });
+    if (empilhado && chart.options.indexAxis !== 'y'){
+      // total de cada coluna, acima da pilha
+      const n = (chart.data.labels||[]).length;
+      for (let i=0;i<n;i++){
+        let soma = 0, topo = Infinity, x = null;
+        chart.data.datasets.forEach((ds, di)=>{
+          const meta = chart.getDatasetMeta(di);
+          if (meta.hidden || !meta.data[i]) return;
+          soma += Number(ds.data[i]) || 0;
+          topo = Math.min(topo, meta.data[i].y); x = meta.data[i].x;
+        });
+        if (!soma || x === null) continue;
+        ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.strokeText(fmtCompacto(soma), x, topo - 10);
+        ctx.fillStyle = '#0b3d63'; ctx.fillText(fmtCompacto(soma), x, topo - 10);
+      }
+    }
     ctx.restore();
   }
 };
@@ -294,8 +323,8 @@ function colunasEmpilhadas(id, grupos, porGrupo){
   novoChart(id, {
     type:'bar',
     data:{ labels:ROT_ANOS, datasets:grupos.map(g=>({ label:g, data:porGrupo[g], backgroundColor:corDe(g) })) },
-    options:{ plugins:{ tooltip:{ callbacks:{ label:ctx=>`${ctx.dataset.label}: ${fmtBRL(ctx.parsed.y)}` } } },
-      scales:{ x:{stacked:true}, y:{stacked:true, ticks:{ callback:eixoBi } } } }
+    options:{ layout:{ padding:{ top:18 } }, plugins:{ tooltip:{ callbacks:{ label:ctx=>`${ctx.dataset.label}: ${fmtBRL(ctx.parsed.y)}` } } },
+      scales:{ x:{stacked:true}, y:{stacked:true, grace:'5%', ticks:{ callback:eixoBi } } } }
   });
 }
 const somaArr = a => (a||[]).reduce((s,v)=>s+(v||0),0);
@@ -505,8 +534,8 @@ function renderNacionais(){
   novoChart('chart-nac-ano', {
     type:'bar',
     data:{ labels:ROT_ANOS, datasets:siglas.map((g,i)=>({ label:g, data:pg[g], backgroundColor: i ? tons(corDe('Projetos nacionais'), siglas.length)[i] : corDe('Projetos nacionais') })) },
-    options:{ plugins:{ legend:{display:siglas.length>1}, tooltip:{ callbacks:{ label:ctx=>`${ctx.dataset.label}: ${fmtBRL(ctx.parsed.y)}` } } },
-      scales:{ x:{stacked:true}, y:{stacked:true, ticks:{ callback:eixoBi } } } }
+    options:{ layout:{ padding:{ top:18 } }, plugins:{ legend:{display:siglas.length>1}, tooltip:{ callbacks:{ label:ctx=>`${ctx.dataset.label}: ${fmtBRL(ctx.parsed.y)}` } } },
+      scales:{ x:{stacked:true}, y:{stacked:true, grace:'5%', ticks:{ callback:eixoBi } } } }
   });
 }
 
