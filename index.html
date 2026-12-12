@@ -25,7 +25,14 @@
 
   /* MAP VIEW */
   #map-view .card{padding:28px 32px;}
-  #map-view .map-wrap{display:flex;gap:44px;flex-wrap:wrap;align-items:center;justify-content:center;min-height:calc(100vh - 230px);}
+  #map-view .home-titulo{text-align:center;margin:4px 0 18px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+  #map-view .home-titulo h2{font-size:1.95rem;line-height:1.2;margin:0 0 6px;color:var(--primary);}
+  #map-view .home-titulo p{margin:0;color:var(--muted);font-size:.95rem;letter-spacing:.01em;}
+  #map-view .map-wrap{display:flex;gap:44px;flex-wrap:wrap;align-items:center;justify-content:center;min-height:calc(100vh - 320px);}
+  .cta.verde{background:#15803d;}
+  .cta.verde:hover{background:#166534;}
+  .nota-nacionais{margin-top:16px;padding:12px 16px;border-left:4px solid #15803d;background:#f0fdf4;border-radius:0 8px 8px 0;font-size:.92rem;line-height:1.6;color:#334155;}
+  .nota-nacionais strong{display:block;color:#166534;margin-bottom:2px;}
   #map-view svg{width:clamp(340px,42vw,600px);max-width:100%;height:auto;flex:0 0 auto;}
   #map-view .map-info{flex:1 1 380px;max-width:620px;}
   #map-view .map-info h2{font-size:1.55rem;line-height:1.25;margin-bottom:14px;}
@@ -94,7 +101,7 @@
   .kpi .sub{font-size:.72rem;color:var(--muted);margin-top:2px;}
 
   .grid-2{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;}
-  @media (max-width:820px){.grid-2{grid-template-columns:1fr;} .legenda-cores{justify-content:flex-start;gap:14px 20px;} .legenda-cores .logo-inst{max-width:42vw;} #map-view .map-wrap{flex-direction:column;min-height:0;} #map-view .card{padding:20px;} #map-view .map-info h2{font-size:1.3rem;} #map-view .map-info .body-text{font-size:.98rem;}}
+  @media (max-width:820px){.grid-2{grid-template-columns:1fr;} .legenda-cores{justify-content:flex-start;gap:14px 20px;} .legenda-cores .logo-inst{max-width:42vw;} #map-view .map-wrap{flex-direction:column;min-height:0;} #map-view .card{padding:20px;} #map-view .home-titulo h2{font-size:1.5rem;} #map-view .map-info .body-text{font-size:.98rem;}}
 
   h3.section-h{font-size:.95rem;color:var(--primary);margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
   table{width:100%;border-collapse:collapse;font-size:.82rem;}
@@ -141,14 +148,21 @@
 
   <!-- MAP VIEW -->
   <section id="map-view" class="card">
+    <div class="home-titulo">
+      <h2>Investimentos da Rede MCTI (2023–2026)</h2>
+      <p>CNPq · Finep · Embrapii · Secretarias Finalísticas · Unidades vinculadas · Projetos nacionais</p>
+    </div>
     <div class="map-wrap">
       <svg id="brazil-map" viewBox="0 0 520 560" xmlns="http://www.w3.org/2000/svg"></svg>
       <div class="map-info">
-        <h2>Investimentos da Rede MCTI (2023–2026)</h2>
-        <p class="body-text"><strong>Clique em um estado</strong> para abrir o painel daquela UF, ou veja o <strong>consolidado nacional</strong> com o total do Brasil, os totais por região e o ranking das 27 unidades da federação.</p>
+        <p class="body-text"><strong>Clique em um estado</strong> para abrir o painel daquela UF, ou veja o <strong>consolidado nacional</strong> com o total do Brasil, os totais por região e por ano e o ranking das 27 unidades da federação.</p>
         <div class="acoes-home">
           <button class="cta" onclick="showBrasil()">Ver o consolidado nacional ›</button>
-          <button class="cta" style="background:#be185d" onclick="showBrasil('nac')">Projetos nacionais ›</button>
+          <button class="cta verde" onclick="showBrasil('nac')">Projetos nacionais ›</button>
+        </div>
+        <div class="nota-nacionais">
+          <strong>O que são os projetos nacionais?</strong>
+          Ações de alcance nacional que não podem ser atribuídas a um único estado — por exemplo, a Semana Nacional de Ciência e Tecnologia, as olimpíadas científicas e as feiras de ciências. Por isso não aparecem no mapa nem no ranking das UFs, mas entram no total do Brasil.
         </div>
         <div class="escala">
           menor
