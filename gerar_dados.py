@@ -152,13 +152,36 @@ def celula(linhas, r, c):
     except (IndexError, TypeError): return None
 
 # ---------------- secoes ----------------
+ANOS = ['2023', '2024', '2025', '2026']
+
+def por_ano_projetos(projetos):
+    """Soma uma lista de projetos por ano (projetos plurianuais entram no primeiro ano;
+    se o primeiro ano for anterior a 2023, entram em 2023)."""
+    out = [0.0] * 4
+    for p in projetos or []:
+        m = re.match(r'\s*(20\d\d)', str(p.get('ano') or ''))
+        if not m or not p.get('valor'): continue
+        y = max(m.group(1), '2023')
+        if y in ANOS: out[ANOS.index(y)] += p['valor']
+    return [round(x, 2) for x in out]
+
 GRUPO = {'cnpq':'CNPq', 'finep':'Finep', 'embrapii':'Embrapii', 'rnp':'RNP'}
 
 def extrai_consolidado(abas):
     L = abas.get('Gestão atual (2023-2026)', [])
     if not L: return {}
     r0, c0 = achar(L, 'Consolidado Geral')
-    itens, grupo_atual, total_fonte = [], None, None
+    itens, grupo_atual, total_fonte, total_ano = [], None, None, None
+    # colunas por ano (2023..2026) ao lado do total, na linha do "Consolidado Geral"
+    col_anos = []
+    if r0 is not None:
+        for c, v in enumerate(L[r0]):
+            t = txt(v)
+            if t and re.match(r'^20(2[3-6])', t): col_anos.append(c)
+        col_anos = col_anos[:4] if len(col_anos) >= 4 else []
+    def anos_da_linha(r):
+        if not col_anos: return None
+        return [round(num(celula(L, r, c)) or 0, 2) for c in col_anos]
     if r0 is not None:
         for r in range(r0 + 1, min(r0 + 40, len(L))):
             rot = None; cini = 0
@@ -168,17 +191,23 @@ def extrai_consolidado(abas):
             n = norm(rot)
             if n.startswith('total'):
                 total_fonte = next((num(v) for v in dir_vals(L, r, cini) if num(v) is not None), None)
+                total_ano = anos_da_linha(r)
                 break
             if n.startswith('secretarias'): grupo_atual = 'Secretarias'; continue
             if n.startswith('unidades vinculadas'): grupo_atual = 'Unidades Vinculadas'; continue
-            val = next((num(v) for v in dir_vals(L, r, cini) if num(v) is not None), None)
+            # valor do periodo = coluna logo a direita do rotulo (as colunas por ano vem depois)
+            val = num(celula(L, r, cini + 1)) if col_anos else \
+                next((num(v) for v in dir_vals(L, r, cini) if num(v) is not None), None)
             if val is None: continue
             g = grupo_atual
             if g is None:
                 for k, v in GRUPO.items():
                     if n.startswith(k): g = v
                 g = g or 'Outros'
-            itens.append({'label': rot, 'value': val, 'grupo': g})
+            item = {'label': rot, 'value': val, 'grupo': g}
+            pa = anos_da_linha(r)
+            if pa is not None: item['porAno'] = pa
+            itens.append(item)
 
     lei = None
     rl, cl = achar(L, 'Lei do Bem')
@@ -232,7 +261,8 @@ def extrai_consolidado(abas):
             'totalItens': total_itens,
             'totalCorrigido': total_itens if divergente else (total_fonte if total_fonte is not None else total_itens),
             'divergencia': round(total_itens - total_fonte, 2) if divergente else 0,
-            'itens': itens, 'leiDoBem': lei, 'fonteRef': ref, 'anterior': anterior}
+            'itens': itens, 'totalAno': total_ano, 'anos': ANOS,
+            'leiDoBem': lei, 'fonteRef': ref, 'anterior': anterior}
 
 def tabela_bolsas(L, r_hdr):
     """Le a tabela de modalidades a partir da linha de cabecalho 'Modalidade da bolsa'."""
@@ -575,7 +605,7 @@ def extrai_acoes(abas, nome_aba):
             if not nome: continue
             if norm(nome).startswith('nota'): break
             a = num(celula(L, rr, c - 1))
-            projetos.append({'ano': str(int(a)) if a else txt(celula(L, rr, c - 1)),
+            projetos.append({'linha': rr + 1, 'ano': str(int(a)) if a else txt(celula(L, rr, c - 1)),
                              'projeto': nome, 'valor': num(celula(L, rr, c + 1)),
                              'fonte': txt(celula(L, rr, c + 2)) or '—',
                              'parceiro': txt(celula(L, rr, c + 3)) or '—'})
@@ -583,6 +613,30 @@ def extrai_acoes(abas, nome_aba):
     if calculado: total = round(sum(p['valor'] or 0 for p in projetos), 2)
     if acoes is None: acoes = len(projetos)
     return {'total': total, 'acoes': int(acoes), 'projetos': projetos, 'totalCalculado': calculado}
+
+AZUL_NACIONAL = 'FFBDD7EE'
+
+def linhas_azuis(caminho, nomes_abas):
+    """Linhas (1-based) com preenchimento azul em cada aba: projetos que tambem constam
+    da planilha de Projetos Nacionais."""
+    out = {}
+    try:
+        wb = openpyxl.load_workbook(caminho, read_only=True)
+    except Exception:
+        return out
+    for nome in nomes_abas:
+        if nome not in wb.sheetnames: continue
+        rows = set()
+        for row in wb[nome].iter_rows(min_row=1, max_row=200, max_col=3):
+            for ce in row:
+                try:
+                    if ce.fill is not None and ce.fill.fgColor is not None and ce.fill.fgColor.rgb == AZUL_NACIONAL:
+                        rows.add(ce.row); break
+                except AttributeError:
+                    pass
+        if rows: out[nome] = rows
+    wb.close()
+    return out
 
 def extrai_secretarias(abas):
     d = {}
@@ -612,7 +666,8 @@ def extrai_brasil():
         return sum(1 for ln in linhas
                    if len(ln) > 1 and txt(ln[1]) and len(txt(ln[1])) == 2
                    and txt(ln[1]).upper() in UF_NOME) >= 20
-    candidatas = [(nome, linhas) for nome, linhas in abas_br.items() if _tem_uf(linhas)]
+    candidatas = [(nome, linhas) for nome, linhas in abas_br.items()
+                  if _tem_uf(linhas) and 'por ano' not in norm(nome).replace('_', ' ')]
     if not candidatas:
         candidatas = list(abas_br.items())
     nome_aba, L = candidatas[-1]
@@ -631,6 +686,29 @@ def extrai_brasil():
             por_uf[u.upper()] = {'total': num(tot), 'regiao': regiao_atual, 'nome': txt(est)}
     total_br = por_regiao.pop('BRASIL', None)
     return por_uf, {'porRegiao': por_regiao, 'totalBrasil': total_br}
+
+# ---------------- projetos nacionais ----------------
+def extrai_nacionais():
+    """Projetos que nao podem ser regionalizados por UF (planilha PROJETOS_NACIONAIS_*)."""
+    achados = sorted(glob.glob(os.path.join(BASE, 'PROJETOS_NACIONAIS*.xlsx')) +
+                     glob.glob(os.path.join(BASE, 'BRASIL', 'PROJETOS_NACIONAIS*.xlsx')))
+    if not achados:
+        print('AVISO: planilha de Projetos Nacionais nao encontrada')
+        return {'total': 0, 'unidades': [], 'totalAno': [0] * 4, 'anos': ANOS}
+    abas = ler_abas(achados[-1])
+    unidades = []
+    for nome in abas:
+        if nome in IGNORAR_ABAS: continue
+        r = extrai_acoes(abas, nome)
+        if r is None or not r.get('projetos'): continue
+        r['sigla'] = nome
+        r['grupo'] = 'Secretarias' if nome in SEC_PADRAO else 'Unidades Vinculadas'
+        r['porAno'] = por_ano_projetos(r['projetos'])
+        unidades.append(r)
+    total = round(sum(u['total'] or 0 for u in unidades), 2)
+    total_ano = [round(sum(u['porAno'][k] for u in unidades), 2) for k in range(4)]
+    return {'arquivo': os.path.basename(achados[-1]), 'total': total, 'totalAno': total_ano,
+            'anos': ANOS, 'unidades': unidades}
 
 # ---------------- main ----------------
 def js_dump(obj):
@@ -655,6 +733,7 @@ def main():
     if faltando: print('AVISO: sem planilha para: ' + ', '.join(faltando))
 
     resumo = {}
+    sobreposicoes = []   # projetos estaduais que tambem constam dos Projetos Nacionais
     pendencias = []      # UFs em que a planilha estadual esta defasada frente ao Total BR
     for uf in sorted(arquivos):
         abas = ler_abas(arquivos[uf])
@@ -679,10 +758,12 @@ def main():
         for sec in SEC_PADRAO:
             bloco = dados['secretarias'].get(sec.lower())
             if bloco and bloco.get('total'):
-                cand.append({'label': sec, 'value': bloco['total'], 'grupo': 'Secretarias', 'origemAba': True})
+                cand.append({'label': sec, 'value': bloco['total'], 'grupo': 'Secretarias', 'origemAba': True,
+                             'porAno': por_ano_projetos(bloco.get('projetos'))})
         for u in dados['secretarias'].get('unidadesVinculadas', []):
             if u.get('total'):
-                cand.append({'label': u['sigla'], 'value': u['total'], 'grupo': 'Unidades Vinculadas', 'origemAba': True})
+                cand.append({'label': u['sigla'], 'value': u['total'], 'grupo': 'Unidades Vinculadas', 'origemAba': True,
+                             'porAno': por_ano_projetos(u.get('projetos'))})
         novos = [x for x in cand
                  if norm(x['label']) not in rotulos and not any(abs(x['value'] - v) <= 1 for v in valores)]
         if novos:
@@ -691,6 +772,23 @@ def main():
             c['totalItens'] = itens
             print('   COMPLETADO %s: %s vinha(m) das abas e faltava(m) no consolidado da planilha'
                   % (uf, ', '.join(x['label'] for x in novos)))
+
+        # Total por ano = soma dos itens por ano (inclusive os recuperados das abas).
+        if any(i.get('porAno') for i in c.get('itens', [])):
+            c['totalAno'] = [round(sum((i.get('porAno') or [0] * 4)[k] for i in c['itens']), 2) for k in range(4)]
+
+        # Projetos marcados em azul: tambem constam da planilha de Projetos Nacionais.
+        sec = dados['secretarias']
+        blocos = [(s_, sec.get(s_.lower())) for s_ in SEC_PADRAO] + \
+                 [(u['sigla'], u) for u in sec.get('unidadesVinculadas', [])]
+        azuis = linhas_azuis(arquivos[uf], [b[0] for b in blocos if b[1]])
+        for nome_aba, bloco in blocos:
+            if not bloco or nome_aba not in azuis: continue
+            for pj in bloco.get('projetos', []):
+                if pj.get('linha') in azuis[nome_aba]:
+                    pj['tambemNacional'] = True
+                    sobreposicoes.append({'uf': uf, 'aba': nome_aba, 'ano': pj['ano'],
+                                          'projeto': pj['projeto'], 'valor': pj['valor']})
 
         # Total do painel = soma dos itens da planilha da UF (inclusive os recuperados das abas).
         total = itens
@@ -702,7 +800,8 @@ def main():
             pendencias.append((uf, total, total_br, round(total_br - total, 2)))
 
         resumo[uf] = {'nome': UF_NOME[uf], 'regiao': (por_uf_br.get(uf) or {}).get('regiao'),
-                      'total': total, 'totalPlanilha': c.get('totalFonte'), 'totalItens': itens,
+                      'total': total, 'totalAno': c.get('totalAno'),
+                      'totalPlanilha': c.get('totalFonte'), 'totalItens': itens,
                       'totalBR': total_br, 'ajuste': ajuste,
                       'difBR': round((total_br - total), 2) if total_br and abs(total_br - total) > 1 else 0,
                       'itens': c.get('itens', [])}
@@ -736,16 +835,51 @@ def main():
     brasil['pendencias'] = [
         {'uf': uf, 'totalUF': a, 'totalBR': b, 'diferenca': d} for uf, a, b, d in pendencias]
 
+    # Por ano, no Brasil: soma das UFs por grupo (CNPq, Finep, ...).
+    por_grupo = {}
+    for v in resumo.values():
+        for i in v.get('itens', []):
+            pa = i.get('porAno')
+            if not pa: continue
+            g = por_grupo.setdefault(i['grupo'], [0.0] * 4)
+            for k in range(4): g[k] += pa[k]
+    brasil['anos'] = ANOS
+    brasil['porAnoGrupo'] = {g: [round(x, 2) for x in v] for g, v in por_grupo.items()}
+    brasil['totalAno'] = [round(sum(v[k] for v in por_grupo.values()), 2) for k in range(4)]
+
+    nacionais = extrai_nacionais()
+    nacionais['sobreposicoes'] = sobreposicoes
+    # liga cada projeto estadual marcado em azul ao projeto nacional correspondente
+    # (mesmo ano e valor; havendo mais de um candidato, o de mesmo titulo)
+    pn_proj = [pj for u in nacionais.get('unidades', []) for pj in u.get('projetos', [])]
+    for x in sobreposicoes:
+        cands = [pj for pj in pn_proj if pj['ano'] == x['ano'] and pj.get('valor') is not None
+                 and x['valor'] is not None and abs(pj['valor'] - x['valor']) < 0.01]
+        if len(cands) > 1:
+            cands = [pj for pj in cands if norm(pj['projeto']) == norm(x['projeto'])] or cands[:1]
+        for pj in cands[:1]:
+            pj.setdefault('tambemEmUF', []).append(x['uf'])
+        if not cands: print('AVISO: projeto marcado em azul sem correspondente nacional: %s %s %s' % (x['uf'], x['ano'], x['projeto'][:60]))
+    nacionais['sobreposicaoTotal'] = round(sum(x['valor'] or 0 for x in sobreposicoes), 2)
+    brasil['totalEstados'] = brasil['totalBrasil']
+    brasil['totalNacionais'] = nacionais.get('total') or 0
+    brasil['totalComNacionais'] = round(brasil['totalEstados'] + brasil['totalNacionais'], 2)
+
     with open(os.path.join(SAIDA, 'index.js'), 'w', encoding='utf-8') as f:
         f.write('// Gerado por gerar_dados.py em %s - nao editar a mao\n' % datetime.date.today().isoformat())
         f.write('const RESUMO = %s;\n' % js_dump(resumo))
         f.write('const BRASIL = %s;\n' % js_dump(brasil))
+        f.write('const NACIONAIS = %s;\n' % js_dump(nacionais))
+    if nacionais.get('total'):
+        print('Projetos nacionais: R$ %.2f (%d unidade(s)); sobreposicao com UFs: R$ %.2f em %d projeto(s)' % (
+            nacionais['total'], len(nacionais['unidades']), nacionais['sobreposicaoTotal'], len(sobreposicoes)))
     soma = brasil['totalBrasil']
     print('\n%d UFs geradas em dados/' % len(resumo))
     print('Total BRASIL (painel):   R$ %.2f' % soma)
     if brasil.get('totalBrasilPlanilha'):
-        dif = soma - brasil['totalBrasilPlanilha']
-        print('Total BRASIL (Total BR.xlsx): R$ %.2f | ajuste aplicado: R$ %+.2f' % (brasil['totalBrasilPlanilha'], dif))
+        dif = brasil['totalComNacionais'] - brasil['totalBrasilPlanilha']
+        print('Total BRASIL com projetos nacionais (painel): R$ %.2f' % brasil['totalComNacionais'])
+        print('Total BRASIL (Total BR.xlsx): R$ %.2f | diferenca: R$ %+.2f' % (brasil['totalBrasilPlanilha'], dif))
     if pendencias:
         print('\nDivergencias com Total BR.xlsx (o painel usa a planilha da UF):')
         for uf, a, b, d in pendencias:

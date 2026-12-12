@@ -17,6 +17,7 @@ const CORES = {
   'RNP':'#7c3aed',                  // roxo
   'Secretarias':'#64748b',          // cinza-ardósia
   'Unidades Vinculadas':'#b45309',  // âmbar escuro
+  'Projetos nacionais':'#be185d',   // magenta
   'Não detalhado':'#cbd5e1',
   'Outros':'#94a3b8'
 };
@@ -280,11 +281,39 @@ function showMap(){
   if (history.replaceState) history.replaceState(null,'','#');
 }
 
-function showBrasil(){
+function showBrasil(aba){
   destroyCharts();
   mostrarTela('brasil-view');
-  renderBrasil();
-  if (history.replaceState) history.replaceState(null,'','#BR');
+  ativarAbaBR(aba || 'geral');
+}
+
+const ROT_ANOS = ['2023','2024','2025','2026 (parcial)'];
+const NOTA_2026 = '2026 é parcial: Finep até 20/11/2026; CNPq e Embrapii até outubro/2026; Secretarias até setembro/2026; unidades vinculadas com dados de 2023 a 2025.';
+const eixoBi = v=>(Math.abs(v)>=1e9 ? (v/1e9).toLocaleString('pt-BR')+' bi' : (v/1e6).toLocaleString('pt-BR')+' mi');
+function colunasEmpilhadas(id, grupos, porGrupo){
+  novoChart(id, {
+    type:'bar',
+    data:{ labels:ROT_ANOS, datasets:grupos.map(g=>({ label:g, data:porGrupo[g], backgroundColor:corDe(g) })) },
+    options:{ plugins:{ tooltip:{ callbacks:{ label:ctx=>`${ctx.dataset.label}: ${fmtBRL(ctx.parsed.y)}` } } },
+      scales:{ x:{stacked:true}, y:{stacked:true, ticks:{ callback:eixoBi } } } }
+  });
+}
+const somaArr = a => (a||[]).reduce((s,v)=>s+(v||0),0);
+
+function ativarAbaBR(nome){
+  destroyCharts();
+  document.querySelectorAll('#br-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.br===nome));
+  document.querySelectorAll('.br-panel').forEach(p=>p.classList.toggle('active', p.id==='br-'+nome));
+  try {
+    if (nome === 'ano') renderBrasilAno();
+    else if (nome === 'nac') renderNacionais();
+    else renderBrasil();
+  } catch(e){ console.error(e); }
+  const h = {geral:'#BR', ano:'#BR-ANO', nac:'#NAC'}[nome] || '#BR';
+  if (history.replaceState) history.replaceState(null,'',h);
+}
+function initTabsBR(){
+  document.querySelectorAll('#br-tabs button').forEach(btn=>btn.addEventListener('click', ()=>ativarAbaBR(btn.dataset.br)));
 }
 
 function showMetodologia(){
@@ -320,7 +349,7 @@ function renderBrasil(){
 
   el.innerHTML = `
     <div class="kpi-row">
-      <div class="kpi big"><div class="label">Total Rede MCTI no Brasil (2023–2026)</div><div class="value">${fmtBRL((BRASIL&&BRASIL.totalBrasil)||soma)}</div><div class="sub">${ufs.length} unidades da federação</div></div>
+      <div class="kpi big"><div class="label">Total Rede MCTI no Brasil (2023–2026)</div><div class="value">${fmtBRL((BRASIL&&BRASIL.totalComNacionais)||(BRASIL&&BRASIL.totalBrasil)||soma)}</div><div class="sub">${ufs.length} UFs: ${fmtMi((BRASIL&&BRASIL.totalBrasil)||soma)} · projetos nacionais: ${fmtMi((BRASIL&&BRASIL.totalNacionais)||0)}</div></div>
       ${gruposOrdenados.map(g=>`<div class="kpi" style="border-left:4px solid ${corDe(g)}"><div class="label">${esc(g)}</div><div class="value">${fmtMi(porGrupo[g])}</div></div>`).join('')}
     </div>
 
@@ -333,7 +362,9 @@ function renderBrasil(){
       <div class="card">
         <h3 class="section-h">Total por região</h3>
         <div class="chart-box"><canvas id="chart-br-regioes"></canvas></div>
-        <table><tbody>${Object.entries(regioes).map(([r,v])=>`<tr><td>${esc(r)}</td><td class="num">${fmtBRL(v)}</td><td class="num">${soma?((v/soma)*100).toFixed(1):'—'}%</td></tr>`).join('')}</tbody></table>
+        <table><tbody>${Object.entries(regioes).map(([r,v])=>`<tr><td>${esc(r)}</td><td class="num">${fmtBRL(v)}</td><td class="num">${soma?((v/soma)*100).toFixed(1):'—'}%</td></tr>`).join('')}
+        ${(BRASIL&&BRASIL.totalNacionais)?`<tr style="cursor:pointer" onclick="ativarAbaBR('nac')"><td><span class="tag-cor" style="background:${corDe('Projetos nacionais')}"></span>Projetos nacionais (não regionalizáveis)</td><td class="num">${fmtBRL(BRASIL.totalNacionais)}</td><td class="num">—</td></tr>`:''}</tbody></table>
+        <p class="muted-note">Percentuais calculados sobre a soma das UFs.</p>
       </div>
     </div>
 
@@ -372,6 +403,110 @@ function renderBrasil(){
     type:'bar',
     data:{ labels:ufs.map(u=>u.uf), datasets:[{ label:'Total', data:ufs.map(u=>u.total), backgroundColor:'#1b998b' }] },
     options:{ indexAxis:'y', maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ ticks:{ callback:v=>(v/1e9).toLocaleString('pt-BR')+' bi' } } } }
+  });
+}
+
+// ---------- consolidado nacional: por ano ----------
+let anoBR = 3;   // índice do ano selecionado no ranking (padrão: 2026)
+function renderBrasilAno(){
+  const el = document.getElementById('br-ano');
+  const pg = Object.assign({}, (BRASIL && BRASIL.porAnoGrupo) || {});
+  const nac = (typeof NACIONAIS !== 'undefined' && NACIONAIS) ? NACIONAIS : null;
+  if (nac && nac.total) pg['Projetos nacionais'] = nac.totalAno;
+  const grupos = Object.keys(pg).sort((a,b)=>somaArr(pg[b])-somaArr(pg[a]));
+  const tot = [0,1,2,3].map(k=>grupos.reduce((s,g)=>s+(pg[g][k]||0),0));
+  const ufs = Object.keys(RESUMO).map(u=>({uf:u, ...RESUMO[u]}));
+  const semAno = ufs.filter(u=>u.totalAno && Math.abs(somaArr(u.totalAno)-u.total)>1);
+
+  el.innerHTML = `
+    <div class="kpi-row">
+      ${tot.map((v,k)=>kpi('Total em '+ROT_ANOS[k], fmtMi(v), k===3?'parcial':'')).join('')}
+    </div>
+    <div class="card">
+      <h3 class="section-h">Investimento por ano e por instituição — Brasil</h3>
+      <div class="chart-box grande"><canvas id="chart-br-ano"></canvas></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Instituição</th>${ROT_ANOS.map(a=>`<th class="num">${a}</th>`).join('')}<th class="num">Total</th></tr></thead>
+        <tbody>${grupos.map(g=>`<tr><td><span class="tag-cor" style="background:${corDe(g)}"></span>${esc(g)}</td>${pg[g].map(v=>`<td class="num">${fmtBRL(v)}</td>`).join('')}<td class="num">${fmtBRL(somaArr(pg[g]))}</td></tr>`).join('')}
+        <tr><td><strong>Total</strong></td>${tot.map(v=>`<td class="num"><strong>${fmtBRL(v)}</strong></td>`).join('')}<td class="num"><strong>${fmtBRL(somaArr(tot))}</strong></td></tr></tbody>
+      </table></div>
+      <p class="muted-note">${esc(NOTA_2026)} Projetos plurianuais entram com o valor inteiro no primeiro ano.</p>
+      ${semAno.length?`<p class="muted-note">Diferença entre o total do período e a soma dos anos: ${semAno.map(u=>`${esc(u.nome)} (${fmtBRL(u.total-somaArr(u.totalAno))} sem ano na planilha de origem)`).join('; ')}.</p>`:''}
+    </div>
+    <div class="card">
+      <h3 class="section-h">Investimento por UF no ano</h3>
+      <div class="ano-sel" id="ano-sel">${ROT_ANOS.map((a,k)=>`<button data-k="${k}" class="${k===anoBR?'active':''}">${a}</button>`).join('')}<button data-k="-1" class="${anoBR===-1?'active':''}">2023–2026</button></div>
+      <div class="grid-2">
+        <div><div class="chart-box" style="height:520px"><canvas id="chart-br-ano-ufs"></canvas></div></div>
+        <div><div class="table-scroll" style="max-height:560px" id="br-ano-ranking"></div></div>
+      </div>
+      <p class="muted-note">Não inclui os projetos nacionais, que não são regionalizáveis.</p>
+    </div>`;
+
+  colunasEmpilhadas('chart-br-ano', grupos, pg);
+  function desenhaUFs(){
+    const val = u => anoBR < 0 ? u.total : ((u.totalAno||[])[anoBR]||0);
+    const lista = ufs.slice().sort((a,b)=>val(b)-val(a));
+    const soma = lista.reduce((s,u)=>s+val(u),0);
+    document.getElementById('br-ano-ranking').innerHTML = `<table><thead><tr><th>#</th><th>UF</th><th class="num">${anoBR<0?'2023–2026':ROT_ANOS[anoBR]}</th><th class="num">% do ano</th></tr></thead>
+      <tbody>${lista.map((u,i)=>`<tr style="cursor:pointer" onclick="abrirUF('${u.uf}')"><td>${i+1}</td><td>${esc(u.nome)}</td><td class="num">${fmtBRL(val(u))}</td><td class="num">${soma?((val(u)/soma)*100).toFixed(1):'—'}%</td></tr>`).join('')}</tbody></table>`;
+    novoChart('chart-br-ano-ufs', {
+      type:'bar',
+      data:{ labels:lista.map(u=>u.uf), datasets:[{ label: anoBR<0?'2023–2026':ROT_ANOS[anoBR], data:lista.map(val), backgroundColor:'#1b998b' }] },
+      options:{ indexAxis:'y', maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>fmtBRL(ctx.parsed.x)}}}, scales:{ x:{ ticks:{ callback:eixoBi } } } }
+    });
+  }
+  desenhaUFs();
+  document.querySelectorAll('#ano-sel button').forEach(b=>b.addEventListener('click', ()=>{
+    anoBR = Number(b.dataset.k);
+    document.querySelectorAll('#ano-sel button').forEach(x=>x.classList.toggle('active', x===b));
+    desenhaUFs();
+  }));
+}
+
+// ---------- consolidado nacional: projetos nacionais ----------
+function renderNacionais(){
+  const el = document.getElementById('br-nac');
+  const N = (typeof NACIONAIS !== 'undefined') ? NACIONAIS : null;
+  if (!N || !N.total) return vazio(el, 'Não há projetos nacionais nos dados gerados.');
+  const nAcoes = N.unidades.reduce((s,u)=>s+(u.projetos||[]).length,0);
+  const sob = N.sobreposicoes || [];
+  const pg = {}; N.unidades.forEach(u=>{ pg[u.sigla] = u.porAno; });
+  const siglas = Object.keys(pg);
+
+  el.innerHTML = `
+    <div class="note">Projetos que não podem ser regionalizados por estado. Ficam fora do mapa e do ranking das UFs, mas entram no total Brasil.</div>
+    <div class="kpi-row">
+      <div class="kpi big" style="border-left:4px solid ${corDe('Projetos nacionais')}"><div class="label">Projetos nacionais (2023–2026)</div><div class="value">${fmtBRL(N.total)}</div><div class="sub">${nAcoes} ações · ${siglas.join(', ')}</div></div>
+      ${N.totalAno.map((v,k)=>kpi(ROT_ANOS[k], fmtMi(v))).join('')}
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="section-h">Valor por ano</h3>
+        <div class="chart-box"><canvas id="chart-nac-ano"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 class="section-h">Peso no total Brasil</h3>
+        <table><tbody>
+          <tr><td>Soma das 27 UFs</td><td class="num">${fmtBRL(BRASIL.totalEstados||BRASIL.totalBrasil)}</td></tr>
+          <tr><td>Projetos nacionais</td><td class="num">${fmtBRL(N.total)}</td></tr>
+          <tr><td><strong>Total Brasil</strong></td><td class="num"><strong>${fmtBRL(BRASIL.totalComNacionais)}</strong></td></tr>
+        </tbody></table>
+        ${sob.length?`<p class="muted-note"><strong>Atenção:</strong> ${sob.length} ações (${fmtBRL(N.sobreposicaoTotal)}) aparecem também na planilha de ${[...new Set(sob.map(x=>x.uf))].join(', ')} e, por enquanto, são contadas nos dois lugares. Elas estão destacadas na lista abaixo.</p>`:''}
+      </div>
+    </div>
+    ${N.unidades.map(u=>`<div class="card">
+      <h3 class="section-h">${esc(u.sigla)} — ${fmtBRL(u.total)} (${(u.projetos||[]).length} ações)</h3>
+      <div class="table-scroll"><table><thead><tr><th>Ano</th><th>Projeto</th><th class="num">Valor</th><th>Fonte</th><th>Parceiro</th></tr></thead>
+      <tbody>${(u.projetos||[]).map(p=>{ const us = p.tambemEmUF; return `<tr${us?' class="tambem-nacional"':''}><td>${esc(p.ano)}</td><td>${esc(p.projeto)}${us?` <span class="muted-note">(também na planilha de ${esc(us.join(', '))})</span>`:''}</td><td class="num">${fmtBRL(p.valor)}</td><td>${esc(p.fonte)}</td><td>${esc(p.parceiro)}</td></tr>`; }).join('')}</tbody></table></div>
+    </div>`).join('')}
+    <p class="muted-note">Fonte: ${esc(N.arquivo||'planilha de Projetos Nacionais')}. ${esc(NOTA_2026)}</p>`;
+
+  novoChart('chart-nac-ano', {
+    type:'bar',
+    data:{ labels:ROT_ANOS, datasets:siglas.map((g,i)=>({ label:g, data:pg[g], backgroundColor: i ? tons(corDe('Projetos nacionais'), siglas.length)[i] : corDe('Projetos nacionais') })) },
+    options:{ plugins:{ legend:{display:siglas.length>1}, tooltip:{ callbacks:{ label:ctx=>`${ctx.dataset.label}: ${fmtBRL(ctx.parsed.y)}` } } },
+      scales:{ x:{stacked:true}, y:{stacked:true, ticks:{ callback:eixoBi } } } }
   });
 }
 
@@ -444,6 +579,9 @@ function renderConsolidado(){
   const ajuste = c.ajuste || 0;
   const lei = c.leiDoBem;
   const ant = c.anterior || {};
+  const porAnoUF = c.totalAno && c.itens.some(i=>i.porAno);
+  const pgUF = {};
+  if (porAnoUF) c.itens.forEach(i=>{ if (!i.porAno) return; const g = pgUF[i.grupo] = pgUF[i.grupo] || [0,0,0,0]; i.porAno.forEach((v,k)=>g[k]+=v||0); });
 
   el.innerHTML = `
     <div class="kpi-row">
@@ -473,6 +611,18 @@ function renderConsolidado(){
       </div>
     </div>
 
+    ${porAnoUF ? `<div class="card">
+      <h3 class="section-h">Investimento por ano</h3>
+      <div class="chart-box grande"><canvas id="chart-uf-ano"></canvas></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Item</th>${ROT_ANOS.map(a=>`<th class="num">${a}</th>`).join('')}<th class="num">Total</th></tr></thead>
+        <tbody>${c.itens.filter(i=>i.porAno).map(i=>`<tr><td><span class="tag-cor" style="background:${corDe(i.grupo)}"></span>${esc(i.label)}</td>${i.porAno.map(v=>`<td class="num">${fmtBRL(v)}</td>`).join('')}<td class="num">${fmtBRL(somaArr(i.porAno))}</td></tr>`).join('')}
+        <tr><td><strong>Total</strong></td>${c.totalAno.map(v=>`<td class="num"><strong>${fmtBRL(v)}</strong></td>`).join('')}<td class="num"><strong>${fmtBRL(somaArr(c.totalAno))}</strong></td></tr></tbody>
+      </table></div>
+      ${Math.abs(somaArr(c.totalAno)-totalPainel)>1?`<p class="note">A soma dos anos (${fmtBRL(somaArr(c.totalAno))}) é menor que o total do período (${fmtBRL(totalPainel)}): ${fmtBRL(totalPainel-somaArr(c.totalAno))} não têm ano informado na planilha de origem.</p>`:''}
+      <p class="muted-note">${esc(NOTA_2026)} Projetos plurianuais entram com o valor inteiro no primeiro ano.</p>
+    </div>` : ''}
+
     ${ant.itens ? `<div class="card">
       <h3 class="section-h">Comparativo com a gestão anterior (2019–2022)</h3>
       ${seletorTipos('chart-gestoes','coluna')}
@@ -495,6 +645,7 @@ function renderConsolidado(){
     ${c.fonteRef?`<p class="muted-note">Referência de dados da fonte: <a href="${esc(c.fonteRef)}" target="_blank" rel="noopener">planilha de origem</a>.</p>`:''}
   `;
 
+  if (porAnoUF) colunasEmpilhadas('chart-uf-ano', Object.keys(pgUF).sort((a,b)=>somaArr(pgUF[b])-somaArr(pgUF[a])), pgUF);
   registrarGrafico('chart-consolidado', {
     labels: chaves,
     cores: chaves.map(corDe),
@@ -869,7 +1020,8 @@ function renderSecretarias(){
       return;
     }
     box.innerHTML = `<div class="table-scroll"><table><thead><tr><th>Ano</th><th>Projeto</th><th class="num">Valor</th><th>Fonte</th><th>Parceiro</th></tr></thead>
-      <tbody>${d.projetos.map(p=>`<tr><td>${esc(p.ano)}</td><td>${esc(p.projeto)}</td><td class="num">${fmtBRL(p.valor)}</td><td>${esc(p.fonte)}</td><td>${esc(p.parceiro)}</td></tr>`).join('')}</tbody></table></div>`;
+      <tbody>${d.projetos.map(p=>`<tr${p.tambemNacional?' class="tambem-nacional"':''}><td>${esc(p.ano)}</td><td>${esc(p.projeto)}${p.tambemNacional?' <span class="muted-note">(também em Projetos nacionais)</span>':''}</td><td class="num">${fmtBRL(p.valor)}</td><td>${esc(p.fonte)}</td><td>${esc(p.parceiro)}</td></tr>`).join('')}</tbody></table></div>
+      ${d.projetos.some(p=>p.tambemNacional)?`<p class="muted-note">As linhas em azul também aparecem na planilha de Projetos Nacionais e continuam contabilizadas no total desta UF.</p>`:''}`;
   }
   renderDetail(items[0].key);
   document.querySelectorAll('#secretarias-subnav button').forEach(btn=>{
@@ -885,9 +1037,12 @@ function renderSecretarias(){
 document.addEventListener('DOMContentLoaded', ()=>{
   buildMap();
   initTabs();
+  initTabsBR();
   const hash = (location.hash||'').replace('#','').toUpperCase();
   if (hash === 'METODOLOGIA') showMetodologia();
   else if (hash === 'BR') showBrasil();
+  else if (hash === 'BR-ANO') showBrasil('ano');
+  else if (hash === 'NAC') showBrasil('nac');
   else if (hash && RESUMO[hash]) abrirUF(hash);
   else mostrarTela('map-view');
 });
