@@ -173,12 +173,18 @@ def extrai_consolidado(abas):
     r0, c0 = achar(L, 'Consolidado Geral')
     itens, grupo_atual, total_fonte, total_ano = [], None, None, None
     # colunas por ano (2023..2026) ao lado do total, na linha do "Consolidado Geral"
-    col_anos = []
+    col_anos, col_total = [], None
     if r0 is not None:
         for c, v in enumerate(L[r0]):
             t = txt(v)
             if t and re.match(r'^20(2[3-6])', t): col_anos.append(c)
+            elif t and norm(t).startswith('total') and c > 0: col_total = c
         col_anos = col_anos[:4] if len(col_anos) >= 4 else []
+    if col_anos and col_total is None:
+        col_total = c0 + 1          # layout antigo: total logo a direita do rotulo
+    def total_da_linha(r, cini):
+        if col_anos: return num(celula(L, r, col_total))
+        return next((num(v) for v in dir_vals(L, r, cini) if num(v) is not None), None)
     def anos_da_linha(r):
         if not col_anos: return None
         return [round(num(celula(L, r, c)) or 0, 2) for c in col_anos]
@@ -187,17 +193,16 @@ def extrai_consolidado(abas):
             rot = None; cini = 0
             for c, v in enumerate(L[r]):
                 if txt(v): rot, cini = txt(v), c; break
-            if rot is None: continue
+            if rot is None or num(rot) is not None: continue   # linha sem rotulo (so numeros)
             n = norm(rot)
             if n.startswith('total'):
-                total_fonte = next((num(v) for v in dir_vals(L, r, cini) if num(v) is not None), None)
+                total_fonte = total_da_linha(r, cini)
                 total_ano = anos_da_linha(r)
                 break
             if n.startswith('secretarias'): grupo_atual = 'Secretarias'; continue
             if n.startswith('unidades vinculadas'): grupo_atual = 'Unidades Vinculadas'; continue
-            # valor do periodo = coluna logo a direita do rotulo (as colunas por ano vem depois)
-            val = num(celula(L, r, cini + 1)) if col_anos else \
-                next((num(v) for v in dir_vals(L, r, cini) if num(v) is not None), None)
+            # valor do periodo = coluna "Total (2023-2026)" (depois dos anos)
+            val = total_da_linha(r, cini)
             if val is None: continue
             g = grupo_atual
             if g is None:
