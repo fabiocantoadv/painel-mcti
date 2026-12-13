@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://barra.sistema.gov.br/v1/fonts/rawline/css/rawline.css">
 <title>Painel de Investimentos MCTI por Estado</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="geodata.js"></script>
@@ -133,63 +134,67 @@
   a{color:var(--primary-light);}
 
   /* cabeçalho gov.br */
-  header.govbr{position:relative;z-index:5;background:#fff;box-shadow:0 1px 6px rgba(51,51,51,.16);font-family:var(--font-family-base, inherit);}
-  header.govbr .container-lg{max-width:none;width:100%;box-sizing:border-box;margin:0;padding:0 28px;}
-  header.govbr .header-top{display:flex;align-items:center;justify-content:space-between;padding:12px 0 6px;}
-  header.govbr .header-logo img{height:32px;width:auto;display:block;}
-  header.govbr .govbr-marca{text-decoration:none;display:flex;align-items:center;}
-  header.govbr .govbr-marca img + .govbr-marca-texto{display:none;}
-  header.govbr .govbr-marca-texto{font-weight:800;font-size:1.5rem;letter-spacing:-.02em;color:#1351b4;line-height:1;}
-  header.govbr .header-actions{display:flex;align-items:center;gap:6px;}
-  header.govbr .header-links{display:flex;gap:4px;flex-wrap:wrap;}
-  header.govbr .header-links a{color:#1351b4;font-size:.86rem;font-weight:600;text-decoration:none;padding:6px 10px;border-radius:100em;}
-  header.govbr .header-links a:hover{background:rgba(19,81,180,.12);}
-  header.govbr .govbr-divisor{width:1px;height:24px;background:#ccc;margin:0 6px;}
-  header.govbr .br-button.circle{color:#1351b4;background:transparent;border:0;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
-  header.govbr .br-button.circle:hover{background:rgba(19,81,180,.12);}
-  header.govbr .header-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px;}
-  header.govbr .header-title{color:#333;font-size:1.25rem;font-weight:500;line-height:1.3;}
-  header.govbr .header-subtitle{color:#555;font-size:.95rem;margin-top:2px;}
-  header.govbr .govbr-metodologia{border:1px solid #1351b4;color:#1351b4;background:#fff;border-radius:100em;padding:6px 18px;font-weight:600;font-size:.85rem;cursor:pointer;}
-  header.govbr .govbr-metodologia:hover{background:rgba(19,81,180,.08);}
-  @media (max-width:760px){ header.govbr .header-links{display:none;} header.govbr .header-title{font-size:1.05rem;} }
-  body.alto-contraste{filter:invert(1) hue-rotate(180deg);background:#000;}
-  body.alto-contraste img{filter:invert(1) hue-rotate(180deg);}
+  header.govbr-cab{background:#fff;font-family:rawline,"Rawline",helvetica,arial,sans-serif;box-shadow:0 1px 6px rgba(51,51,51,.16);position:relative;z-index:5;}
+  barra-govbr{display:block;min-height:64px;}
+  .govbr-cab-wrap.govbr-cab-barra{display:block;}
+  .govbr-cab-wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+  .govbr-cab-main .govbr-cab-wrap{min-height:76px;}
+  .govbr-cab-nome a{color:#333;font-size:20px;font-weight:400;text-decoration:none;}
+  .govbr-cab-nome a:hover{text-decoration:underline;}
+  .govbr-cab-btn{font-family:inherit;border:1px solid #1351b4;color:#1351b4;background:#fff;border-radius:100em;padding:0 22px;height:40px;font-weight:600;font-size:16px;cursor:pointer;}
+  .govbr-cab-btn:hover{background:rgba(19,81,180,.08);}
+  .govbr-trilha{border-top:1px solid #e6e6e6;}
+  .govbr-trilha .govbr-cab-wrap{justify-content:flex-start;gap:8px;min-height:44px;font-size:14px;}
+  .govbr-trilha a{color:#1351b4;text-decoration:none;display:inline-flex;align-items:center;}
+  .govbr-trilha a:hover{text-decoration:underline;}
+  .govbr-trilha .sep{color:#888;}
+  @media (max-width:760px){ .govbr-cab-nome a{font-size:17px;} .govbr-cab-btn{height:34px;padding:0 14px;font-size:14px;} }
 </style>
 </head>
 <body>
 
-<!-- Cabeçalho padrão gov.br (Padrão Digital de Governo / govbr-ds) -->
-<header class="br-header govbr" id="cabecalho-govbr">
-  <div class="container-lg">
-    <div class="header-top">
-      <div class="header-logo">
-        <a href="https://www.gov.br/pt-br" aria-label="Portal gov.br" class="govbr-marca"><img src="assets/govbr-logo.svg" alt="" onerror="this.remove()"><span class="govbr-marca-texto">gov.br</span></a>
+<!-- Cabeçalho padrão gov.br: barra oficial do Governo Federal (web component servido por barra.sistema.gov.br) + nome do órgão -->
+<header id="site-header" class="govbr-cab">
+  <div class="govbr-cab-wrap govbr-cab-barra">
+  <barra-govbr id="barra-govbr" class="width100 shadow-none" style="width:100%;"
+    titulo="Governo Federal"
+    linktitulo="https://www.gov.br/mcti/pt-br"
+    linklogo="https://www.gov.br/pt-br"
+    linksdosistema='[{"title":"Órgãos do Governo","href":"https://www.gov.br/pt-br/orgaos-do-governo"},{"title":"Acesso à Informação","href":"https://www.gov.br/acessoainformacao/pt-br"},{"title":"Legislação","href":"http://www4.planalto.gov.br/legislacao"},{"title":"Acessibilidade","href":"https://www.gov.br/governodigital/pt-br/acessibilidade-digital"}]'
+    contrastactive="false"></barra-govbr>
+  </div>
+  <div class="govbr-cab-main">
+    <div class="govbr-cab-wrap">
+      <div class="govbr-cab-nome">
+        <a href="https://www.gov.br/mcti/pt-br" target="_blank" rel="noopener">Ministério da Ciência, Tecnologia e Inovação</a>
       </div>
-      <div class="header-actions">
-        <nav class="header-links" aria-label="Links do Governo Federal">
-          <a href="https://www.gov.br/pt-br/orgaos-do-governo" target="_blank" rel="noopener">Órgãos do Governo</a>
-          <a href="https://www.gov.br/acessoainformacao/pt-br" target="_blank" rel="noopener">Acesso à Informação</a>
-          <a href="https://www4.planalto.gov.br/legislacao" target="_blank" rel="noopener">Legislação</a>
-          <a href="https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/acessibilidade-digital" target="_blank" rel="noopener">Acessibilidade</a>
-        </nav>
-        <span class="govbr-divisor" aria-hidden="true"></span>
-        <button class="br-button circle small" type="button" id="btn-contraste" aria-label="Alto contraste" title="Alto contraste" onclick="document.body.classList.toggle('alto-contraste')">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="header-bottom">
-      <div class="header-menu">
-        <div class="header-info">
-          <div class="header-title">Ministério da Ciência, Tecnologia e Inovação</div>
-          <div class="header-subtitle">Painel de Investimentos da Rede MCTI por Estado</div>
-        </div>
-      </div>
-      <button class="br-button secondary small govbr-metodologia" type="button" onclick="showMetodologia()">Metodologia</button>
+      <button class="govbr-cab-btn" type="button" onclick="showMetodologia()">Metodologia</button>
     </div>
   </div>
+  <nav class="govbr-trilha" aria-label="Você está aqui">
+    <div class="govbr-cab-wrap">
+      <a href="https://www.gov.br/mcti/pt-br" target="_blank" rel="noopener" aria-label="Página inicial do MCTI">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z" fill="currentColor"/></svg></a>
+      <span class="sep">›</span>
+      <a href="#" onclick="showMap();return false;">Painel de Investimentos da Rede MCTI por Estado</a>
+    </div>
+  </nav>
 </header>
+<script src="https://barra.sistema.gov.br/v1/barra-govbr-wc.iife.js" defer></script>
+<script>
+  // O painel não tem login: esconde a área "Entrar com gov.br" da barra oficial.
+  (function esconderLogin(){
+    var n = 0;
+    (function tentar(){
+      var b = document.getElementById('barra-govbr');
+      if (b && b.shadowRoot && b.shadowRoot.querySelector('.wrapper-login')) {
+        var st = document.createElement('style');
+        st.textContent = '.wrapper-login{display:none!important}';
+        b.shadowRoot.appendChild(st);
+      } else if (n++ < 100) setTimeout(tentar, 100);
+    })();
+  })();
+</script>
 
 <main>
 
