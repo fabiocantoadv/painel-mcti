@@ -1170,3 +1170,7 @@ function buscar(q){
   });
 })();
 
+// botão "Voltar ao topo": aparece depois de rolar a página
+window.addEventListener('scroll', ()=>{
+  const b = document.getElementById('govbr-topo'); if (b) b.hidden = window.scrollY < 500;
+}, { passive: true });
