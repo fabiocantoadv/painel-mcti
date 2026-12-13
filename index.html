@@ -32,6 +32,8 @@
   #map-view .map-wrap{display:flex;gap:44px;flex-wrap:wrap;align-items:center;justify-content:center;min-height:calc(100vh - 320px);}
   .cta.verde{background:#15803d;}
   .cta.verde:hover{background:#166534;}
+  .cta.verde-claro{background:#6ec9b7;color:#0b3d63;}
+  .cta.verde-claro:hover{background:#5bb9a6;}
   #map-view svg{width:clamp(340px,42vw,600px);max-width:100%;height:auto;flex:0 0 auto;}
   #map-view .map-info{flex:1 1 380px;max-width:620px;}
   #map-view .map-info h2{font-size:1.55rem;line-height:1.25;margin-bottom:14px;}
@@ -168,7 +170,6 @@
       <div class="govbr-cab-nome">
         <a href="https://www.gov.br/mcti/pt-br" target="_blank" rel="noopener">Ministério da Ciência, Tecnologia e Inovação</a>
       </div>
-      <button class="govbr-cab-btn" type="button" onclick="showMetodologia()">Metodologia</button>
     </div>
   </div>
   <nav class="govbr-trilha" aria-label="Você está aqui">
@@ -218,6 +219,9 @@
           maior investimento
         </div>
         <p class="muted-note">Passe o mouse sobre um estado para ver o total investido.</p>
+        <div class="acoes-home botoes-iguais">
+          <button class="cta verde-claro" onclick="showMetodologia()">Metodologia ›</button>
+        </div>
       </div>
     </div>
     <div class="legenda-cores">
