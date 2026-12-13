@@ -131,16 +131,64 @@
   p.body-text{font-size:.86rem;line-height:1.6;color:#374151;}
   footer{text-align:center;color:var(--muted);font-size:.75rem;padding:20px 0 40px;}
   a{color:var(--primary-light);}
+
+  /* cabeçalho gov.br */
+  header.govbr{position:relative;z-index:5;background:#fff;box-shadow:0 1px 6px rgba(51,51,51,.16);font-family:var(--font-family-base, inherit);}
+  header.govbr .container-lg{max-width:none;width:100%;box-sizing:border-box;margin:0;padding:0 28px;}
+  header.govbr .header-top{display:flex;align-items:center;justify-content:space-between;padding:12px 0 6px;}
+  header.govbr .header-logo img{height:32px;width:auto;display:block;}
+  header.govbr .govbr-marca{text-decoration:none;display:flex;align-items:center;}
+  header.govbr .govbr-marca img + .govbr-marca-texto{display:none;}
+  header.govbr .govbr-marca-texto{font-weight:800;font-size:1.5rem;letter-spacing:-.02em;color:#1351b4;line-height:1;}
+  header.govbr .header-actions{display:flex;align-items:center;gap:6px;}
+  header.govbr .header-links{display:flex;gap:4px;flex-wrap:wrap;}
+  header.govbr .header-links a{color:#1351b4;font-size:.86rem;font-weight:600;text-decoration:none;padding:6px 10px;border-radius:100em;}
+  header.govbr .header-links a:hover{background:rgba(19,81,180,.12);}
+  header.govbr .govbr-divisor{width:1px;height:24px;background:#ccc;margin:0 6px;}
+  header.govbr .br-button.circle{color:#1351b4;background:transparent;border:0;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+  header.govbr .br-button.circle:hover{background:rgba(19,81,180,.12);}
+  header.govbr .header-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px;}
+  header.govbr .header-title{color:#333;font-size:1.25rem;font-weight:500;line-height:1.3;}
+  header.govbr .header-subtitle{color:#555;font-size:.95rem;margin-top:2px;}
+  header.govbr .govbr-metodologia{border:1px solid #1351b4;color:#1351b4;background:#fff;border-radius:100em;padding:6px 18px;font-weight:600;font-size:.85rem;cursor:pointer;}
+  header.govbr .govbr-metodologia:hover{background:rgba(19,81,180,.08);}
+  @media (max-width:760px){ header.govbr .header-links{display:none;} header.govbr .header-title{font-size:1.05rem;} }
+  body.alto-contraste{filter:invert(1) hue-rotate(180deg);background:#000;}
+  body.alto-contraste img{filter:invert(1) hue-rotate(180deg);}
 </style>
 </head>
 <body>
 
-<header class="top">
-  <div>
-    <h1>Painel de Investimentos MCTI por Estado</h1>
-    <p>Rede MCTI — CNPq · Finep · Embrapii · RNP · Secretarias Finalísticas</p>
+<!-- Cabeçalho padrão gov.br (Padrão Digital de Governo / govbr-ds) -->
+<header class="br-header govbr" id="cabecalho-govbr">
+  <div class="container-lg">
+    <div class="header-top">
+      <div class="header-logo">
+        <a href="https://www.gov.br/pt-br" aria-label="Portal gov.br" class="govbr-marca"><img src="assets/govbr-logo.svg" alt="" onerror="this.remove()"><span class="govbr-marca-texto">gov.br</span></a>
+      </div>
+      <div class="header-actions">
+        <nav class="header-links" aria-label="Links do Governo Federal">
+          <a href="https://www.gov.br/pt-br/orgaos-do-governo" target="_blank" rel="noopener">Órgãos do Governo</a>
+          <a href="https://www.gov.br/acessoainformacao/pt-br" target="_blank" rel="noopener">Acesso à Informação</a>
+          <a href="https://www4.planalto.gov.br/legislacao" target="_blank" rel="noopener">Legislação</a>
+          <a href="https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/acessibilidade-digital" target="_blank" rel="noopener">Acessibilidade</a>
+        </nav>
+        <span class="govbr-divisor" aria-hidden="true"></span>
+        <button class="br-button circle small" type="button" id="btn-contraste" aria-label="Alto contraste" title="Alto contraste" onclick="document.body.classList.toggle('alto-contraste')">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="header-bottom">
+      <div class="header-menu">
+        <div class="header-info">
+          <div class="header-title">Ministério da Ciência, Tecnologia e Inovação</div>
+          <div class="header-subtitle">Painel de Investimentos da Rede MCTI por Estado</div>
+        </div>
+      </div>
+      <button class="br-button secondary small govbr-metodologia" type="button" onclick="showMetodologia()">Metodologia</button>
+    </div>
   </div>
-  <button class="badge badge-btn" onclick="showMetodologia()">Metodologia</button>
 </header>
 
 <main>
