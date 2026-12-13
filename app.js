@@ -498,13 +498,14 @@ function renderNacionais(){
   const el = document.getElementById('br-nac');
   const N = (typeof NACIONAIS !== 'undefined') ? NACIONAIS : null;
   if (!N || !N.total) return vazio(el, 'Não há projetos nacionais nos dados gerados.');
-  const nAcoes = N.unidades.reduce((s,u)=>s+(u.projetos||[]).length,0);
+  const somadas = N.unidades.filter(u=>!u.informativo), info = N.unidades.filter(u=>u.informativo);
+  const nAcoes = somadas.reduce((s,u)=>s+(u.projetos||[]).length,0);
   const sob = N.sobreposicoes || [];
-  const pg = {}; N.unidades.forEach(u=>{ pg[u.sigla] = u.porAno; });
+  const pg = {}; somadas.forEach(u=>{ pg[u.sigla] = u.porAno; });
   const siglas = Object.keys(pg);
 
   el.innerHTML = `
-    <div class="note">Projetos que não podem ser regionalizados por estado. Ficam fora do mapa e do ranking das UFs, mas entram no total Brasil.</div>
+    <div class="note">Projetos que não podem ser regionalizados por estado. Ficam fora do mapa e do ranking das UFs, mas entram no total Brasil.${info.length?` As entregas da ${esc(info.map(u=>u.sigla).join(', '))} com dois ou mais estados ou de abrangência nacional aparecem no fim desta página só como informação, fora do total.`:''}</div>
     <div class="kpi-row">
       <div class="kpi big" style="border-left:4px solid ${corDe('Projetos nacionais')}"><div class="label">Projetos nacionais (2023–2026)</div><div class="value">${fmtBRL(N.total)}</div><div class="sub">${nAcoes} ações · ${siglas.join(', ')}</div></div>
       ${N.totalAno.map((v,k)=>kpi(ROT_ANOS[k], fmtMi(v))).join('')}
@@ -524,10 +525,16 @@ function renderNacionais(){
         ${sob.length?`<p class="muted-note"><strong>Atenção:</strong> ${sob.length} ações (${fmtBRL(N.sobreposicaoTotal)}) aparecem também na planilha de ${[...new Set(sob.map(x=>x.uf))].join(', ')} e, por enquanto, são contadas nos dois lugares. Elas estão destacadas na lista abaixo.</p>`:''}
       </div>
     </div>
-    ${N.unidades.map(u=>`<div class="card">
+    ${somadas.map(u=>`<div class="card">
       <h3 class="section-h">${esc(u.sigla)} — ${fmtBRL(u.total)} (${(u.projetos||[]).length} ações)</h3>
       <div class="table-scroll"><table><thead><tr><th>Ano</th><th>Projeto</th><th class="num">Valor</th><th>Fonte</th><th>Parceiro</th></tr></thead>
       <tbody>${(u.projetos||[]).map(p=>{ const us = p.tambemEmUF; return `<tr${us?' class="tambem-nacional"':''}><td>${esc(p.ano)}</td><td>${esc(p.projeto)}${us?` <span class="muted-note">(também na planilha de ${esc(us.join(', '))})</span>`:''}</td><td class="num">${fmtBRL(p.valor)}</td><td>${esc(p.fonte)}</td><td>${esc(p.parceiro)}</td></tr>`; }).join('')}</tbody></table></div>
+    </div>`).join('')}
+    ${info.map(u=>`<div class="card">
+      <h3 class="section-h">${esc(u.sigla)} — entregas com dois ou mais estados ou nacionais (${(u.projetos||[]).length} linhas · informativo, fora do total)</h3>
+      <p class="muted-note">Entregas de um único estado aparecem na aba ${esc(u.sigla)} de cada UF. Programas com várias entregas (Infovia Nacional, Nordeste Conectado, Backbone Ipê) estão numa linha só, com o valor do programa uma vez; clique em “ver entregas” para a lista.</p>
+      <div class="table-scroll"><table class="tab-nac-info"><thead><tr><th>Ano</th><th>Projeto</th><th class="num">Valor</th><th>Estados</th><th>Fonte</th><th>Programa / parceiro</th></tr></thead>
+      <tbody>${(u.projetos||[]).map(p=>`<tr><td>${esc(p.ano)}</td><td>${esc(p.projeto)}${p.entregas?`<details class="entregas"><summary>ver entregas</summary><div>${esc(p.entregas)}</div></details>`:''}</td><td class="num">${p.valor!==null&&p.valor!==undefined?fmtBRL(p.valor):(p.valorTexto?`<span class="muted-note">${esc(p.valorTexto)}</span>`:'—')}</td><td>${esc(p.estados||'—')}</td><td>${esc(p.fonte)}</td><td>${esc(p.parceiro)}</td></tr>`).join('')}</tbody></table></div>
     </div>`).join('')}
     <p class="muted-note">Fonte: ${esc(N.arquivo||'planilha de Projetos Nacionais')}. ${esc(NOTA_2026)}</p>`;
 
@@ -942,7 +949,9 @@ function renderRNP(){
   const COR = corDe('RNP');
   const temTabela = r.tabela && r.tabela.length;
   const temAnos = r.porAno && r.porAno.length;
-  if (!temTabela && !temAnos && !(r.projetos||[]).length) return vazio(el, 'Dados da RNP não disponíveis na planilha desta UF.');
+  if (!temTabela && !temAnos && !(r.projetos||[]).length) return vazio(el, (r.notas||[]).length
+    ? 'Nenhuma entrega exclusiva desta UF na planilha de entregas da RNP. As entregas que envolvem esta UF junto com outros estados estão em Brasil › Projetos nacionais.'
+    : 'Dados da RNP não disponíveis na planilha desta UF.');
 
   const linhaTab = (rot) => (r.tabela||[]).find(t=>t.label.toLowerCase().startsWith(rot.toLowerCase()));
   const ultimo = t => t && t.valores ? t.valores[t.valores.length-1] : null;
@@ -952,7 +961,7 @@ function renderRNP(){
     <div class="kpi-row">
       ${temTabela ? `
         ${kpi('Valor exclusivo da UF', cel(ultimo(lExcl)), '', COR)}
-        ${kpi('Valor compartilhado com outros estados', cel(ultimo(lComp)), '', COR)}
+        ${lComp?kpi('Valor compartilhado com outros estados', cel(ultimo(lComp)), '', COR):''}
         ${kpi('Nº de projetos', fmtNum(ultimo(lProj)), '', COR)}`
       : `
         <div class="kpi big" style="border-left:4px solid ${COR}"><div class="label">Total investido no período</div><div class="value">${fmtBRL(r.totalInvestido)}</div></div>
@@ -961,7 +970,7 @@ function renderRNP(){
         ${r.recursosEmendas?kpi('Recursos de emendas', fmtBRL(r.recursosEmendas), '', COR):''}`}
     </div>
 
-    <div class="note">A RNP não é somada ao "Valor Consolidado Atual": boa parte do investimento é de execução nacional e não pode ser regionalizada por UF.</div>
+    <div class="note">A RNP não é somada ao "Valor Consolidado Atual": boa parte do investimento é de execução nacional e não pode ser regionalizada por UF.${lComp?'':' Aqui ficam só as entregas exclusivas desta UF; as que envolvem dois ou mais estados ou todo o Brasil estão em Brasil › Projetos nacionais.'}</div>
 
     ${temTabela?`<div class="card">
       <h3 class="section-h">Investimento RNP — ${esc(UF.nome)} (ano de entrega)</h3>

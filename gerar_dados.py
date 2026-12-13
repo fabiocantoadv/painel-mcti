@@ -594,8 +594,12 @@ def extrai_acoes(abas, nome_aba):
         v = valor_de(L, rot)
         if v is not None: acoes = v; break
     r, c = achar(L, 'Projeto', exato=True)
-    projetos = []
+    projetos = []; extras = {}
     if r is not None:
+        for cc, v in enumerate(L[r]):
+            t = norm(txt(v) or '')
+            if t == 'estados': extras['estados'] = cc
+            elif t == 'entregas': extras['entregas'] = cc
         vazias = 0
         for rr in range(r + 1, len(L)):
             primeira = next((txt(v) for v in L[rr] if txt(v)), None)
@@ -610,10 +614,14 @@ def extrai_acoes(abas, nome_aba):
             if not nome: continue
             if norm(nome).startswith('nota'): break
             a = num(celula(L, rr, c - 1))
-            projetos.append({'linha': rr + 1, 'ano': str(int(a)) if a else txt(celula(L, rr, c - 1)),
-                             'projeto': nome, 'valor': num(celula(L, rr, c + 1)),
-                             'fonte': txt(celula(L, rr, c + 2)) or '—',
-                             'parceiro': txt(celula(L, rr, c + 3)) or '—'})
+            pj = {'linha': rr + 1, 'ano': str(int(a)) if a else txt(celula(L, rr, c - 1)),
+                  'projeto': nome, 'valor': num(celula(L, rr, c + 1)),
+                  'fonte': txt(celula(L, rr, c + 2)) or '—',
+                  'parceiro': txt(celula(L, rr, c + 3)) or '—'}
+            if pj['valor'] is None and txt(celula(L, rr, c + 1)): pj['valorTexto'] = txt(celula(L, rr, c + 1))
+            if extras.get('estados') is not None: pj['estados'] = txt(celula(L, rr, extras['estados'])) or '—'
+            if extras.get('entregas') is not None: pj['entregas'] = txt(celula(L, rr, extras['entregas']))
+            projetos.append(pj)
     calculado = total is None
     if calculado: total = round(sum(p['valor'] or 0 for p in projetos), 2)
     if acoes is None: acoes = len(projetos)
@@ -703,15 +711,19 @@ def extrai_nacionais():
     abas = ler_abas(achados[-1])
     unidades = []
     for nome in abas:
-        if nome in IGNORAR_ABAS: continue
+        if nome in IGNORAR_ABAS and nome != 'RNP': continue
         r = extrai_acoes(abas, nome)
         if r is None or not r.get('projetos'): continue
         r['sigla'] = nome
         r['grupo'] = 'Secretarias' if nome in SEC_PADRAO else 'Unidades Vinculadas'
+        if nome == 'RNP':
+            # entregas da RNP: so informativas, fora do total Brasil (como nas abas dos estados)
+            r['grupo'] = 'RNP'; r['informativo'] = True
         r['porAno'] = por_ano_projetos(r['projetos'])
         unidades.append(r)
-    total = round(sum(u['total'] or 0 for u in unidades), 2)
-    total_ano = [round(sum(u['porAno'][k] for u in unidades), 2) for k in range(4)]
+    somadas = [u for u in unidades if not u.get('informativo')]
+    total = round(sum(u['total'] or 0 for u in somadas), 2)
+    total_ano = [round(sum(u['porAno'][k] for u in somadas), 2) for k in range(4)]
     return {'arquivo': os.path.basename(achados[-1]), 'total': total, 'totalAno': total_ano,
             'anos': ANOS, 'unidades': unidades}
 
