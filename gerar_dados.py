@@ -536,7 +536,8 @@ def extrai_rnp(abas):
     hdr = None
     for r in range(min(30, len(L))):
         anos_cols = [c for c, v in enumerate(L[r]) if num(v) and 1900 < num(v) < 2100]
-        if len(anos_cols) >= 2:
+        # 2+ colunas de ano, ou 1 ano seguido da coluna 'Total (...)' (UF com entregas num ano so)
+        if len(anos_cols) >= 2 or (anos_cols and any('total' in norm(txt(v) or '') for v in L[r])):
             hdr = (r, max(0, anos_cols[0] - 1)); break
     if hdr is None:
         return rnp_por_ano(L)
