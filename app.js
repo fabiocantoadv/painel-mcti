@@ -1075,3 +1075,98 @@ document.addEventListener('DOMContentLoaded', ()=>{
   else if (hash && RESUMO[hash]) abrirUF(hash);
   else mostrarTela('map-view');
 });
+
+// ---------- cabeçalho gov.br: menu principal e busca ----------
+const semAcento = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function abrirMenuGov(){
+  const m = document.getElementById('govbr-menu'), sc = document.getElementById('govbr-scrim');
+  if (!document.getElementById('govbr-menu-itens').innerHTML) montarMenuGov();
+  m.hidden = false; sc.hidden = false;
+  document.querySelector('.govbr-menu-btn').setAttribute('aria-expanded','true');
+  m.querySelector('a, button').focus();
+}
+function fecharMenuGov(){
+  document.getElementById('govbr-menu').hidden = true;
+  document.getElementById('govbr-scrim').hidden = true;
+  document.querySelector('.govbr-menu-btn').setAttribute('aria-expanded','false');
+}
+function irPara(acao){ fecharMenuGov(); acao(); }
+function montarMenuGov(){
+  const porRegiao = {};
+  Object.entries(RESUMO).forEach(([uf,v])=>{ (porRegiao[v.regiao||'Outros'] = porRegiao[v.regiao||'Outros'] || []).push([uf,v.nome]); });
+  const ordem = ['Norte','Nordeste','Centro-Oeste','Sudeste','Sul'];
+  const link = (txt, js) => `<a href="#" onclick="irPara(()=>${js});return false;">${esc(txt)}</a>`;
+  document.getElementById('govbr-menu-itens').innerHTML = `
+    <h4>Painel</h4>
+    ${link('Início (mapa)','showMap()')}
+    ${link('Consolidado nacional','showBrasil()')}
+    ${link('Investimento por ano','showBrasil(\'ano\')')}
+    ${link('Projetos nacionais','showBrasil(\'nac\')')}
+    ${link('Metodologia','showMetodologia()')}
+    <h4>Estados</h4>
+    ${ordem.filter(r=>porRegiao[r]).map(r=>`<details><summary>${esc(r)}</summary>${porRegiao[r].sort((a,b)=>a[1].localeCompare(b[1])).map(([uf,n])=>link(n, `abrirUF('${uf}')`)).join('')}</details>`).join('')}`;
+}
+document.addEventListener('keydown', e=>{ if (e.key === 'Escape') { fecharMenuGov(); fecharBusca(); } });
+
+let BUSCA_IDX = null, buscaRes = [], buscaSel = -1;
+function indiceBusca(){
+  if (BUSCA_IDX) return BUSCA_IDX;
+  const idx = [
+    {t:'Início (mapa do Brasil)', tipo:'Página', go:()=>showMap()},
+    {t:'Consolidado nacional', tipo:'Página', go:()=>showBrasil()},
+    {t:'Investimento por ano (Brasil)', tipo:'Página', go:()=>showBrasil('ano')},
+    {t:'Projetos nacionais', tipo:'Página', go:()=>showBrasil('nac')},
+    {t:'Metodologia', tipo:'Página', go:()=>showMetodologia()},
+  ];
+  ['CNPq','Finep','Embrapii','RNP'].forEach(n=>idx.push({t:n, tipo:'Instituição · Brasil', go:()=>showBrasil('ano')}));
+  Object.entries(RESUMO).forEach(([uf,v])=>{
+    idx.push({t:`${v.nome} (${uf})`, tipo:'Estado', go:()=>abrirUF(uf), extra:uf});
+    (v.itens||[]).filter(i=>i.grupo==='Unidades Vinculadas').forEach(i=>idx.push({t:i.label, tipo:`Unidade vinculada · ${uf}`, go:()=>abrirUF(uf)}));
+  });
+  ['Norte','Nordeste','Centro-Oeste','Sudeste','Sul'].forEach(r=>idx.push({t:`Região ${r}`, tipo:'Região · consolidado nacional', go:()=>showBrasil()}));
+  idx.forEach(o=>o.n = semAcento(o.t + ' ' + (o.extra||'')));
+  return BUSCA_IDX = idx;
+}
+function fecharBusca(){
+  const l = document.getElementById('govbr-busca-lista'); if (!l) return;
+  l.hidden = true; document.getElementById('govbr-busca-input').setAttribute('aria-expanded','false');
+}
+function desenharBusca(){
+  const l = document.getElementById('govbr-busca-lista');
+  l.innerHTML = buscaRes.length
+    ? buscaRes.map((o,i)=>`<li role="option" id="busca-op-${i}" aria-selected="${i===buscaSel}" onmousedown="buscaIr(${i})"><span>${esc(o.t)}</span><span class="tipo">${esc(o.tipo)}</span></li>`).join('')
+    : '<li class="vazio">Nada encontrado no painel.</li>';
+  l.hidden = false; document.getElementById('govbr-busca-input').setAttribute('aria-expanded','true');
+}
+function buscaIr(i){
+  const inp = document.getElementById('govbr-busca-input');
+  if (!buscaRes.length && inp.value.trim()) { buscar(inp.value); }
+  const o = buscaRes[i < 0 ? 0 : i]; if (!o) return;
+  fecharBusca(); inp.value = ''; inp.blur(); o.go();
+}
+function buscar(q){
+  const n = semAcento(q).trim();
+  if (!n) { buscaRes = []; fecharBusca(); return; }
+  const termos = n.split(/\s+/);
+  buscaRes = indiceBusca().map(o=>{
+    if (!termos.every(t=>o.n.includes(t))) return null;
+    const ini = o.n.startsWith(n) ? 0 : (o.n.includes(' ' + termos[0]) ? 1 : 2);
+    return {o, s: ini * 100 + o.t.length};
+  }).filter(Boolean).sort((a,b)=>a.s-b.s).slice(0,10).map(x=>x.o);
+  buscaSel = buscaRes.length ? 0 : -1;
+  desenharBusca();
+}
+(function iniciarBusca(){
+  const inp = document.getElementById('govbr-busca-input'); if (!inp) return;
+  inp.addEventListener('input', ()=>buscar(inp.value));
+  inp.addEventListener('focus', ()=>{ if (inp.value.trim()) buscar(inp.value); });
+  inp.addEventListener('blur', ()=>setTimeout(fecharBusca, 150));
+  inp.addEventListener('keydown', e=>{
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!buscaRes.length) return; e.preventDefault();
+      buscaSel = (buscaSel + (e.key === 'ArrowDown' ? 1 : -1) + buscaRes.length) % buscaRes.length; desenharBusca();
+      inp.setAttribute('aria-activedescendant', 'busca-op-' + buscaSel);
+    } else if (e.key === 'Enter') { e.preventDefault(); buscaIr(buscaSel); }
+  });
+})();
+
