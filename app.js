@@ -6,6 +6,8 @@ const fmtNum = v => (v === null || v === undefined || v === '') ? '—' : Number
 const fmtMi  = v => (v === null || v === undefined) ? '—' : (Math.abs(v) >= 1e9
   ? 'R$ ' + (Number(v)/1e9).toLocaleString('pt-BR',{maximumFractionDigits:2}) + ' bi'
   : 'R$ ' + (Number(v)/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1}) + ' mi');
+// gráficos na fonte do padrão gov.br
+if (window.Chart) Chart.defaults.font.family = 'Rawline, rawline, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const esc = s => (s===null||s===undefined) ? '' : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const cel = v => (v === null || v === undefined || v === '') ? '—' : (typeof v === 'string' ? esc(v) : fmtBRL(v));
 
@@ -142,7 +144,7 @@ const pluginValores = {
     if (!chart.$mostrarValores) return;
     const ctx = chart.ctx;
     ctx.save();
-    ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    ctx.font = '600 11px Rawline, rawline, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tipo = chart.config.type;
     const sc = chart.options.scales || {};
@@ -195,7 +197,7 @@ const pluginValores = {
           topo = Math.min(topo, meta.data[i].y); x = meta.data[i].x;
         });
         if (!soma || x === null) continue;
-        ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+        ctx.font = '700 12px Rawline, rawline, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.strokeText(fmtCompacto(soma), x, topo - 10);
         ctx.fillStyle = '#0b3d63'; ctx.fillText(fmtCompacto(soma), x, topo - 10);
       }

@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Fonte Rawline (padrão gov.br): folha oficial do gov.br + cópia local no repositório (a local, declarada por último, tem prioridade e funciona sem internet) -->
 <link rel="stylesheet" href="https://barra.sistema.gov.br/v1/fonts/rawline/css/rawline.css">
+<link rel="stylesheet" href="fonts/rawline/rawline.css">
 <title>Painel de Investimentos MCTI por Estado</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="geodata.js"></script>
@@ -14,7 +16,8 @@
     --muted:#64748b; --border:#e2e8f0; --note:#92400e; --note-bg:#fff7ed;
   }
   *{box-sizing:border-box;}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
+  button,input,select,textarea{font-family:inherit;}
+  body{margin:0;font-family:Rawline,rawline,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
   header.top{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;padding:20px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
   header.top h1{margin:0;font-size:1.35rem;font-weight:700;}
   header.top p{margin:2px 0 0;font-size:.85rem;opacity:.85;}
@@ -136,7 +139,7 @@
   a{color:var(--primary-light);}
 
   /* cabeçalho gov.br */
-  header.govbr-cab{background:#fff;font-family:rawline,"Rawline",helvetica,arial,sans-serif;box-shadow:0 1px 6px rgba(51,51,51,.16);position:relative;z-index:5;}
+  header.govbr-cab{background:#fff;font-family:inherit;box-shadow:0 1px 6px rgba(51,51,51,.16);position:relative;z-index:5;}
   barra-govbr{display:block;min-height:64px;}
   .govbr-cab-wrap.govbr-cab-barra{display:block;}
   .govbr-cab-wrap{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
@@ -162,7 +165,7 @@
   #govbr-busca-lista li.vazio{cursor:default;color:#888;}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
   .govbr-scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:90;}
-  .govbr-menu{position:fixed;top:0;left:0;bottom:0;width:320px;max-width:86vw;background:#fff;z-index:100;box-shadow:0 0 18px rgba(0,0,0,.3);overflow:auto;font-family:rawline,helvetica,arial,sans-serif;}
+  .govbr-menu{position:fixed;top:0;left:0;bottom:0;width:320px;max-width:86vw;background:#fff;z-index:100;box-shadow:0 0 18px rgba(0,0,0,.3);overflow:auto;font-family:inherit;}
   .govbr-menu-topo{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 14px 24px;border-bottom:1px solid #e6e6e6;font-weight:600;color:#333;}
   .govbr-menu-topo button{border:0;background:transparent;color:#1351b4;width:40px;height:40px;border-radius:50%;cursor:pointer;}
   .govbr-menu-topo button:hover{background:rgba(19,81,180,.12);}
@@ -177,11 +180,11 @@
   @media (max-width:760px){ .govbr-cab-main .govbr-cab-wrap{flex-wrap:wrap;padding-bottom:10px;} .govbr-busca{width:100%;max-width:none;} }
   /* acesso rápido, rodapé e voltar ao topo (padrão gov.br) */
   .govbr-skip{position:absolute;top:0;left:0;right:0;z-index:200;display:flex;justify-content:center;gap:4px;pointer-events:none;}
-  .govbr-skip a{position:absolute;left:-9999px;background:#1351b4;color:#fff;padding:10px 16px;border-radius:0 0 6px 6px;font-family:rawline,helvetica,arial,sans-serif;font-size:14px;text-decoration:none;pointer-events:auto;}
+  .govbr-skip a{position:absolute;left:-9999px;background:#1351b4;color:#fff;padding:10px 16px;border-radius:0 0 6px 6px;font-family:inherit;font-size:14px;text-decoration:none;pointer-events:auto;}
   .govbr-skip a span{display:inline-block;margin-left:6px;background:#fff;color:#1351b4;border-radius:3px;padding:0 6px;font-weight:700;}
   .govbr-skip a:focus{position:static;outline:3px solid #c2850c;}
   main:focus{outline:none;}
-  footer.govbr-rodape{background:#071d41;color:#fff;text-align:left;padding:0;margin-top:32px;font-family:rawline,helvetica,arial,sans-serif;font-size:15px;}
+  footer.govbr-rodape{background:#071d41;color:#fff;text-align:left;padding:0;margin-top:32px;font-family:inherit;font-size:15px;}
   .govbr-rodape-wrap{max-width:1200px;margin:0 auto;padding:0 24px;}
   footer.govbr-rodape > .govbr-rodape-wrap{padding-top:36px;padding-bottom:28px;display:grid;grid-template-columns:1fr;gap:28px;}
   .govbr-rodape-logo img{height:68px;width:auto;display:block;}
