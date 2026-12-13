@@ -1183,3 +1183,26 @@ function buscar(q){
 window.addEventListener('scroll', ()=>{
   const b = document.getElementById('govbr-topo'); if (b) b.hidden = window.scrollY < 500;
 }, { passive: true });
+
+/* Logo da instituição no topo das abas CNPq, Finep, Embrapii e RNP de cada estado.
+   Mesmas imagens e alturas da página inicial (pasta logos/). */
+const LOGOS_UNIDADE = {
+  cnpq:     { src: 'logos/cnpq.png',      alt: 'CNPq',     h: 42, nome: 'CNPq' },
+  finep:    { src: 'logos/finep.png',     alt: 'Finep',    h: 44, nome: 'Finep' },
+  embrapii: { src: 'logos/embrapii.png',  alt: 'Embrapii', h: 32, nome: 'Embrapii' },
+  rnp:      { src: 'logos/rnp-marca.png', alt: 'RNP',      h: 36, nome: 'RNP' },
+};
+const PREP_UF = {BA:'na', PB:'na', AL:'em', GO:'em', MG:'em', MT:'em', MS:'em', PE:'em', RO:'em', RR:'em', SC:'em', SP:'em', SE:'em'};
+function noEstado(){ const sg = (typeof ufAtual !== 'undefined' && ufAtual) || ''; return `${PREP_UF[sg] || 'no'} ${UF && UF.nome ? UF.nome : ''}`; }
+function poeLogoUnidade(k){
+  const el = document.getElementById('tab-' + k), L = LOGOS_UNIDADE[k];
+  if (!el || !L || el.querySelector(':scope > .unid-logo')) return;
+  el.insertAdjacentHTML('afterbegin',
+    `<div class="unid-logo"><img src="${L.src}" alt="${esc(L.alt)}" style="height:${L.h}px" onerror="this.replaceWith(document.createTextNode(this.alt))">` +
+    `<span>Investimentos ${L.nome === 'CNPq' ? 'do' : 'da'} ${esc(L.nome)} ${esc(noEstado())}</span></div>`);
+}
+[['cnpq', 'renderCNPq'], ['finep', 'renderFinep'], ['embrapii', 'renderEmbrapii'], ['rnp', 'renderRNP']].forEach(([k, fn]) => {
+  const orig = window[fn];
+  if (typeof orig !== 'function') return;
+  window[fn] = function(){ const r = orig.apply(this, arguments); poeLogoUnidade(k); return r; };
+});
