@@ -1192,14 +1192,22 @@ const LOGOS_UNIDADE = {
   embrapii: { src: 'logos/embrapii.png',  alt: 'Embrapii', h: 32, nome: 'Embrapii' },
   rnp:      { src: 'logos/rnp-marca.png', alt: 'RNP',      h: 36, nome: 'RNP' },
 };
-const PREP_UF = {BA:'na', PB:'na', AL:'em', GO:'em', MG:'em', MT:'em', MS:'em', PE:'em', RO:'em', RR:'em', SC:'em', SP:'em', SE:'em'};
-function noEstado(){ const sg = (typeof ufAtual !== 'undefined' && ufAtual) || ''; return `${PREP_UF[sg] || 'no'} ${UF && UF.nome ? UF.nome : ''}`; }
 function poeLogoUnidade(k){
   const el = document.getElementById('tab-' + k), L = LOGOS_UNIDADE[k];
-  if (!el || !L || el.querySelector(':scope > .unid-logo')) return;
-  el.insertAdjacentHTML('afterbegin',
-    `<div class="unid-logo"><img src="${L.src}" alt="${esc(L.alt)}" style="height:${L.h}px" onerror="this.replaceWith(document.createTextNode(this.alt))">` +
-    `<span>Investimentos ${L.nome === 'CNPq' ? 'do' : 'da'} ${esc(L.nome)} ${esc(noEstado())}</span></div>`);
+  if (!el || !L || el.querySelector('.kpi-logo, .unid-logo')) return;
+  const img = `<img src="${L.src}" alt="${esc(L.alt)}" style="height:${L.h}px" onerror="this.replaceWith(document.createTextNode(this.alt))">`;
+  const card = el.querySelector('.kpi');
+  if (card) {
+    // logo dentro do primeiro cartao, texto deslocado para a direita
+    const txt = document.createElement('div'); txt.className = 'kpi-txt';
+    while (card.firstChild) txt.appendChild(card.firstChild);
+    card.classList.add('kpi-com-logo');
+    card.insertAdjacentHTML('afterbegin', `<div class="kpi-logo">${img}</div>`);
+    card.appendChild(txt);
+  } else {
+    // aba sem cartao (ex.: sem dados): so a logo, discreta, acima do aviso
+    el.insertAdjacentHTML('afterbegin', `<div class="unid-logo">${img}</div>`);
+  }
 }
 [['cnpq', 'renderCNPq'], ['finep', 'renderFinep'], ['embrapii', 'renderEmbrapii'], ['rnp', 'renderRNP']].forEach(([k, fn]) => {
   const orig = window[fn];
