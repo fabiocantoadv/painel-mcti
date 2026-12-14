@@ -317,7 +317,7 @@ function showBrasil(aba){
 }
 
 const ROT_ANOS = ['2023','2024','2025','2026 (parcial)'];
-const NOTA_2026 = '2026 é parcial: Finep até 20/11/2026; CNPq e Embrapii até outubro/2026; Secretarias até setembro/2026; unidades vinculadas com dados de 2023 a 2025.';
+const NOTA_2026 = '2026 é parcial: Finep até 20/11/2026; CNPq e Embrapii até outubro/2026; Secretarias até setembro/2026.';
 const eixoBi = v=>(Math.abs(v)>=1e9 ? (v/1e9).toLocaleString('pt-BR')+' bi' : (v/1e6).toLocaleString('pt-BR')+' mi');
 function colunasEmpilhadas(id, grupos, porGrupo){
   novoChart(id, {
@@ -1036,11 +1036,11 @@ function renderSecretarias(){
 
   el.innerHTML = `
     <div class="kpi-row">
-      <div class="kpi big" style="border-left:4px solid ${COR}"><div class="label">Total Secretarias + unidades vinculadas</div><div class="value">${fmtBRL(totalGeral)}</div></div>
+      <div class="kpi big" style="border-left:4px solid ${COR}"><div class="label">Total Secretarias</div><div class="value">${fmtBRL(totalGeral)}</div></div>
       ${items.map(i=>kpi(esc(i.label), fmtBRL(i.data.total), `${fmtNum(i.data.acoes)} ações${i.data.totalCalculado?' · total somado dos projetos (a planilha não trazia o total)':''}`, i.cor)).join('')}
     </div>
 
-    <div class="card"><h3 class="section-h">Comparativo entre secretarias / unidades</h3><div class="chart-box"><canvas id="chart-secretarias"></canvas></div></div>
+    <div class="card"><h3 class="section-h">Comparativo entre secretarias</h3><div class="chart-box"><canvas id="chart-secretarias"></canvas></div></div>
 
     <div class="card">
       <h3 class="section-h">Detalhamento por unidade</h3>

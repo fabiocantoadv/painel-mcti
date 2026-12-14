@@ -766,6 +766,18 @@ def main():
         }
         c = dados['consolidado']
         total_br = (por_uf_br.get(uf) or {}).get('total')     # Total BR.xlsx (consolidado oficial)
+        # Unidades vinculadas ficam fora do painel (dez/2026): saem dos itens, dos totais da UF,
+        # do total por ano e da comparacao com o Total BR; as abas delas nao sao exibidas.
+        uv = [i for i in c.get('itens', []) if i.get('grupo') == 'Unidades Vinculadas']
+        if uv:
+            sub = round(sum(i['value'] or 0 for i in uv), 2)
+            c['itens'] = [i for i in c['itens'] if i.get('grupo') != 'Unidades Vinculadas']
+            if c.get('totalItens') is not None: c['totalItens'] = round(c['totalItens'] - sub, 2)
+            if c.get('totalFonte') is not None: c['totalFonte'] = round(c['totalFonte'] - sub, 2)
+            if total_br is not None: total_br = round(total_br - sub, 2)
+            if c.get('totalAno'):
+                c['totalAno'] = [round(c['totalAno'][k] - sum((i.get('porAno') or [0] * 4)[k] for i in uv), 2) for k in range(4)]
+        dados['secretarias']['unidadesVinculadas'] = []
         itens = c.get('totalItens') or 0
         # A planilha de cada UF e a fonte da verdade. Itens que tem valor nas abas mas nao
         # aparecem no "Consolidado Geral" da planilha entram na composicao (ex.: SETEC do AC,
