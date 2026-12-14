@@ -453,10 +453,11 @@ function renderBrasilAno(){
     </div>
     <div class="card">
       <h3 class="section-h">Investimento por ano e por instituição — Brasil</h3>
+      <div class="ano-sel" id="inst-sel"><button data-g="" class="active">Todas</button>${grupos.map(g=>`<button data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
       <div class="chart-box grande"><canvas id="chart-br-ano"></canvas></div>
       <div class="table-scroll"><table>
         <thead><tr><th>Instituição</th>${ROT_ANOS.map(a=>`<th class="num">${a}</th>`).join('')}<th class="num">Total</th></tr></thead>
-        <tbody>${grupos.map(g=>`<tr><td><span class="tag-cor" style="background:${corDe(g)}"></span>${esc(g)}</td>${pg[g].map(v=>`<td class="num">${fmtBRL(v)}</td>`).join('')}<td class="num">${fmtBRL(somaArr(pg[g]))}</td></tr>`).join('')}
+        <tbody>${grupos.map(g=>`<tr data-g="${esc(g)}" style="cursor:pointer"><td><span class="tag-cor" style="background:${corDe(g)}"></span>${esc(g)}</td>${pg[g].map(v=>`<td class="num">${fmtBRL(v)}</td>`).join('')}<td class="num">${fmtBRL(somaArr(pg[g]))}</td></tr>`).join('')}
         <tr><td><strong>Total</strong></td>${tot.map(v=>`<td class="num"><strong>${fmtBRL(v)}</strong></td>`).join('')}<td class="num"><strong>${fmtBRL(somaArr(tot))}</strong></td></tr></tbody>
       </table></div>
       <p class="muted-note">${esc(NOTA_2026)} Projetos plurianuais entram com o valor inteiro no primeiro ano.</p>
@@ -472,7 +473,15 @@ function renderBrasilAno(){
       <p class="muted-note">Não inclui os projetos nacionais, que não são regionalizáveis.</p>
     </div>`;
 
-  colunasEmpilhadas('chart-br-ano', grupos, pg);
+  // filtro por instituição: o gráfico mostra só a unidade escolhida (ou todas, empilhadas)
+  function desenhaInst(g){
+    colunasEmpilhadas('chart-br-ano', g ? [g] : grupos, pg);
+    document.querySelectorAll('#inst-sel button').forEach(x=>x.classList.toggle('active', x.dataset.g===(g||'')));
+    el.querySelectorAll('tr[data-g]').forEach(tr=>tr.classList.toggle('linha-sel', !!g && tr.dataset.g===g));
+  }
+  desenhaInst('');
+  document.querySelectorAll('#inst-sel button').forEach(b=>b.addEventListener('click', ()=>desenhaInst(b.dataset.g)));
+  el.querySelectorAll('tr[data-g]').forEach(tr=>tr.addEventListener('click', ()=>desenhaInst(tr.classList.contains('linha-sel') ? '' : tr.dataset.g)));
   function desenhaUFs(){
     const val = u => anoBR < 0 ? u.total : ((u.totalAno||[])[anoBR]||0);
     const lista = ufs.slice().sort((a,b)=>val(b)-val(a));
