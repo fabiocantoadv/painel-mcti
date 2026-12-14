@@ -384,7 +384,7 @@ function renderBrasil(){
 
     <div class="grid-2">
       <div class="card">
-        <h3 class="section-h">Distribuição por instituição</h3>
+        <h3 class="section-h">Distribuição por unidade</h3>
         ${seletorTipos('chart-br-grupos','pizza')}
         <div class="chart-box grande"><canvas id="chart-br-grupos"></canvas></div>
       </div>
@@ -452,11 +452,11 @@ function renderBrasilAno(){
       ${tot.map((v,k)=>kpi('Total em '+ROT_ANOS[k], fmtMi(v), k===3?'parcial':'')).join('')}
     </div>
     <div class="card">
-      <h3 class="section-h">Investimento por ano e por instituição — Brasil</h3>
+      <h3 class="section-h">Investimento por ano e por unidade — Brasil</h3>
       <div class="ano-sel" id="inst-sel"><button data-g="" class="active">Todas</button>${grupos.map(g=>`<button data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
       <div class="chart-box grande"><canvas id="chart-br-ano"></canvas></div>
       <div class="table-scroll"><table>
-        <thead><tr><th>Instituição</th>${ROT_ANOS.map(a=>`<th class="num">${a}</th>`).join('')}<th class="num">Total</th></tr></thead>
+        <thead><tr><th>Unidade</th>${ROT_ANOS.map(a=>`<th class="num">${a}</th>`).join('')}<th class="num">Total</th></tr></thead>
         <tbody>${grupos.map(g=>`<tr data-g="${esc(g)}" style="cursor:pointer"><td><span class="tag-cor" style="background:${corDe(g)}"></span>${esc(g)}</td>${pg[g].map(v=>`<td class="num">${fmtBRL(v)}</td>`).join('')}<td class="num">${fmtBRL(somaArr(pg[g]))}</td></tr>`).join('')}
         <tr><td><strong>Total</strong></td>${tot.map(v=>`<td class="num"><strong>${fmtBRL(v)}</strong></td>`).join('')}<td class="num"><strong>${fmtBRL(somaArr(tot))}</strong></td></tr></tbody>
       </table></div>
@@ -639,7 +639,7 @@ function renderConsolidado(){
 
     <div class="grid-2">
       <div class="card">
-        <h3 class="section-h">Composição por instituição</h3>
+        <h3 class="section-h">Composição por unidade</h3>
         <div class="table-scroll">
           <table>
             <thead><tr><th>Item</th><th>Grupo</th><th class="num">Valor</th></tr></thead>
@@ -650,7 +650,7 @@ function renderConsolidado(){
         <p class="muted-note">A RNP não integra este consolidado: o investimento é nacional e nem sempre regionalizável por UF (ver aba RNP).</p>
       </div>
       <div class="card">
-        <h3 class="section-h">Distribuição por instituição</h3>
+        <h3 class="section-h">Distribuição por unidade</h3>
         ${seletorTipos('chart-consolidado','pizza')}
         <div class="chart-box grande"><canvas id="chart-consolidado"></canvas></div>
       </div>
@@ -1136,7 +1136,7 @@ function indiceBusca(){
     {t:'Projetos nacionais', tipo:'Página', go:()=>showBrasil('nac')},
     {t:'Metodologia', tipo:'Página', go:()=>showMetodologia()},
   ];
-  ['CNPq','Finep','Embrapii','RNP'].forEach(n=>idx.push({t:n, tipo:'Instituição · Brasil', go:()=>showBrasil('ano')}));
+  ['CNPq','Finep','Embrapii','RNP'].forEach(n=>idx.push({t:n, tipo:'Unidade · Brasil', go:()=>showBrasil('ano')}));
   Object.entries(RESUMO).forEach(([uf,v])=>{
     idx.push({t:`${v.nome} (${uf})`, tipo:'Estado', go:()=>abrirUF(uf), extra:uf});
     (v.itens||[]).filter(i=>i.grupo==='Unidades Vinculadas').forEach(i=>idx.push({t:i.label, tipo:`Unidade vinculada · ${uf}`, go:()=>abrirUF(uf)}));
