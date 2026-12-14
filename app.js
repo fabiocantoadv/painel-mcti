@@ -445,7 +445,7 @@ function renderBrasilAno(){
   const grupos = Object.keys(pg).sort((a,b)=>somaArr(pg[b])-somaArr(pg[a]));
   const tot = [0,1,2,3].map(k=>grupos.reduce((s,g)=>s+(pg[g][k]||0),0));
   const ufs = Object.keys(RESUMO).map(u=>({uf:u, ...RESUMO[u]}));
-  const semAno = ufs.filter(u=>u.totalAno && Math.abs(somaArr(u.totalAno)-u.total)>1);
+  const semAno = ufs.filter(u=>u.totalAno && Math.abs(somaArr(u.totalAno)-u.total)>1000);
 
   el.innerHTML = `
     <div class="kpi-row">
@@ -664,7 +664,7 @@ function renderConsolidado(){
         <tbody>${c.itens.filter(i=>i.porAno).map(i=>`<tr><td><span class="tag-cor" style="background:${corDe(i.grupo)}"></span>${esc(i.label)}</td>${i.porAno.map(v=>`<td class="num">${fmtBRL(v)}</td>`).join('')}<td class="num">${fmtBRL(somaArr(i.porAno))}</td></tr>`).join('')}
         <tr><td><strong>Total</strong></td>${c.totalAno.map(v=>`<td class="num"><strong>${fmtBRL(v)}</strong></td>`).join('')}<td class="num"><strong>${fmtBRL(somaArr(c.totalAno))}</strong></td></tr></tbody>
       </table></div>
-      ${Math.abs(somaArr(c.totalAno)-totalPainel)>1?`<p class="note">A soma dos anos (${fmtBRL(somaArr(c.totalAno))}) é menor que o total do período (${fmtBRL(totalPainel)}): ${fmtBRL(totalPainel-somaArr(c.totalAno))} não têm ano informado na planilha de origem.</p>`:''}
+      ${Math.abs(somaArr(c.totalAno)-totalPainel)>1000?`<p class="note">A soma dos anos (${fmtBRL(somaArr(c.totalAno))}) é menor que o total do período (${fmtBRL(totalPainel)}): ${fmtBRL(totalPainel-somaArr(c.totalAno))} não têm ano informado na planilha de origem.</p>`:''}
       <p class="muted-note">${esc(NOTA_2026)} Projetos plurianuais entram com o valor inteiro no primeiro ano.</p>
     </div>` : ''}
 

@@ -772,9 +772,13 @@ def main():
         if uv:
             sub = round(sum(i['value'] or 0 for i in uv), 2)
             c['itens'] = [i for i in c['itens'] if i.get('grupo') != 'Unidades Vinculadas']
-            if c.get('totalItens') is not None: c['totalItens'] = round(c['totalItens'] - sub, 2)
-            if c.get('totalFonte') is not None: c['totalFonte'] = round(c['totalFonte'] - sub, 2)
-            if total_br is not None: total_br = round(total_br - sub, 2)
+            com_uv = c.get('totalItens')
+            if com_uv is not None: c['totalItens'] = round(com_uv - sub, 2)
+            # So desconta das totais da planilha/Total BR quando eles ainda incluem as unidades
+            # vinculadas (as planilhas atualizadas em dez/2026 ja as deixam fora do total).
+            inclui = lambda t: t is not None and com_uv is not None and abs(t - com_uv) < abs(t - (com_uv - sub))
+            if inclui(c.get('totalFonte')): c['totalFonte'] = round(c['totalFonte'] - sub, 2)
+            if inclui(total_br): total_br = round(total_br - sub, 2)
             if c.get('totalAno'):
                 c['totalAno'] = [round(c['totalAno'][k] - sum((i.get('porAno') or [0] * 4)[k] for i in uv), 2) for k in range(4)]
         dados['secretarias']['unidadesVinculadas'] = []
