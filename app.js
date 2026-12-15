@@ -407,7 +407,7 @@ function renderBrasil(){
     <div class="grid-2">
       <div class="card"><h3 class="section-h">Investimento por UF</h3><div class="chart-box" style="height:520px"><canvas id="chart-brasil-ufs"></canvas></div></div>
       <div class="card">
-        <h3 class="section-h">Ranking</h3>
+        <h3 class="section-h">Lista</h3>
         <div class="table-scroll" style="max-height:520px">
           <table><thead><tr><th>#</th><th>UF</th><th>Região</th><th class="num">Total</th><th class="num">% do BR</th></tr></thead>
           <tbody>${ufs.map((u,i)=>`<tr style="cursor:pointer" onclick="abrirUF('${u.uf}')"><td>${i+1}</td><td>${esc(u.nome)}</td><td>${esc(u.regiao||'—')}</td><td class="num">${fmtBRL(u.total)}</td><td class="num">${soma?((u.total/soma)*100).toFixed(1):'—'}%</td></tr>`).join('')}</tbody></table>
@@ -514,7 +514,7 @@ function renderNacionais(){
   const siglas = Object.keys(pg);
 
   el.innerHTML = `
-    <div class="note">Projetos que não podem ser regionalizados por estado. Ficam fora do mapa e do ranking das UFs, mas entram no total Brasil.${info.length?` As entregas da ${esc(info.map(u=>u.sigla).join(', '))} com dois ou mais estados ou de abrangência nacional aparecem no fim desta página só como informação, fora do total.`:''}</div>
+    <div class="note">Projetos que não podem ser regionalizados por estado. Ficam fora do mapa e da lista das UFs, mas entram no total Brasil.${info.length?` As entregas da ${esc(info.map(u=>u.sigla).join(', '))} com dois ou mais estados ou de abrangência nacional aparecem no fim desta página só como informação, fora do total.`:''}</div>
     <div class="kpi-row">
       <div class="kpi big" style="border-left:4px solid ${corDe('Projetos nacionais')}"><div class="label">Projetos nacionais (2023–2026)</div><div class="value">${fmtBRL(N.total)}</div><div class="sub">${nAcoes} ações · ${siglas.join(', ')}</div></div>
       ${N.totalAno.map((v,k)=>kpi(ROT_ANOS[k], fmtMi(v))).join('')}
@@ -544,8 +544,7 @@ function renderNacionais(){
       <p class="muted-note">Entregas de um único estado aparecem na aba ${esc(u.sigla)} de cada UF. Programas com várias entregas (Infovia Nacional, Nordeste Conectado, Backbone Ipê) estão numa linha só, com o valor do programa uma vez; clique em “ver entregas” para a lista.</p>
       <div class="table-scroll"><table class="tab-nac-info"><thead><tr><th>Ano</th><th>Projeto</th><th class="num">Valor</th><th>Estados</th><th>Fonte</th><th>Programa / parceiro</th></tr></thead>
       <tbody>${(u.projetos||[]).map(p=>`<tr><td>${esc(p.ano)}</td><td>${esc(p.projeto)}${p.entregas?`<details class="entregas"><summary>ver entregas</summary><div>${esc(p.entregas)}</div></details>`:''}</td><td class="num">${p.valor!==null&&p.valor!==undefined?fmtBRL(p.valor):(p.valorTexto?`<span class="muted-note">${esc(p.valorTexto)}</span>`:'—')}</td><td>${esc(p.estados||'—')}</td><td>${esc(p.fonte)}</td><td>${esc(p.parceiro)}</td></tr>`).join('')}</tbody></table></div>
-    </div>`).join('')}
-    <p class="muted-note">Fonte: ${esc(N.arquivo||'planilha de Projetos Nacionais')}. ${esc(NOTA_2026)}</p>`;
+    </div>`).join('')}`;
 
   novoChart('chart-nac-ano', {
     type:'bar',
@@ -687,7 +686,6 @@ function renderConsolidado(){
       </div>
       ${lei.texto?`<p class="body-text">${esc(lei.texto)}</p>`:''}
     </div>` : ''}
-    ${c.fonteRef?`<p class="muted-note">Referência de dados da fonte: <a href="${esc(c.fonteRef)}" target="_blank" rel="noopener">planilha de origem</a>.</p>`:''}
   `;
 
   if (porAnoUF) colunasEmpilhadas('chart-uf-ano', Object.keys(pgUF).sort((a,b)=>somaArr(pgUF[b])-somaArr(pgUF[a])), pgUF);
