@@ -60,11 +60,8 @@ versões e voltar atrás se algum número entrar errado.
 
 - **Restringir o acesso**: o GitHub Pages de repositório público é aberto a qualquer pessoa. Para
   acesso controlado, as alternativas são Pages privado (planos GitHub Enterprise), Netlify/Cloudflare
-  Pages com proteção por senha, ou hospedar em servidor do IBICT/MCTI (basta copiar esta pasta para
-  um diretório servido por Apache/Nginx — nenhuma configuração especial).
+  Pages com proteção por senha, ou hospedar em servidor do IBICT/MCTI (ver a seção "Publicação em servidor web" do README).
 - **Domínio próprio**: em Settings → Pages → Custom domain, apontando um CNAME.
 - **Internet**: os gráficos usam Chart.js via CDN (cdnjs). Em rede sem acesso externo o painel abre e
   as tabelas funcionam; no lugar de cada gráfico aparece um aviso.
-- **Antes de abrir ao público**, vale fechar com a equipe das planilhas as duas inconsistências
-  apontadas no README: o total de Alagoas e o `#REF!` do SETEC no AC e no PA.
 - `.nojekyll` está no repositório para o Pages servir os arquivos sem processamento do Jekyll.

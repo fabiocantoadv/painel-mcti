@@ -102,7 +102,39 @@ Ao final, o script imprime um resumo por UF e lista as divergências entre a som
 planilha ou do `Total BR.xlsx`. Depois de regenerar, confira o painel localmente e faça o commit da pasta
 `dados/`.
 
+## Publicação em servidor web
+
+O painel é estático: não tem banco de dados, servidor de aplicação nem etapa de build. Para publicar no
+servidor do Ibict ou do MCTI (Apache, Nginx ou portal institucional), copie para um diretório servido pelo
+servidor web:
+
+```
+index.html
+app.js
+geodata.js
+dados/      (todos os arquivos)
+logos/      (todos os arquivos)
+assets/     (todos os arquivos)
+```
+
+`README.md`, `DEPLOY.md`, `gerar_dados.py`, `.gitignore` e `.nojekyll` não precisam ir para o servidor.
+
+- **Caminhos relativos:** o painel funciona na raiz do site ou numa subpasta (por exemplo
+  `https://www.exemplo.gov.br/painel-mcti/`), sem nenhuma configuração.
+- **Endereços diretos:** continuam valendo os atalhos `#BR`, `#BR-ANO`, `#NAC`, `#METODOLOGIA` e `#<UF>`
+  (por exemplo `…/painel-mcti/#SP`).
+- **Serviços externos:** o navegador do visitante carrega a barra do gov.br (`barra.sistema.gov.br`), o
+  VLibras (`vlibras.gov.br`) e o Chart.js (`cdnjs.cloudflare.com`). Sem acesso a eles, o painel abre e as
+  tabelas funcionam, mas os gráficos dão lugar a um aviso e a barra do gov.br não aparece.
+- **Atualizar:** depois de regenerar `dados/` e fazer o commit, copie de novo a pasta `dados/` (e os
+  demais arquivos, se tiverem mudado) para o servidor. Para evitar que visitantes vejam a versão anterior
+  guardada no navegador, vale configurar o servidor para não manter `dados/*.js` e `app.js` em cache por
+  muito tempo.
+
+Para publicar pelo GitHub Pages em vez de um servidor próprio, veja `DEPLOY.md`.
+
 ## Fluxo de trabalho
 
-As mudanças são feitas e revisadas na branch de trabalho (`novembro`) e integradas à `main` depois de
-conferidas. A publicação no GitHub Pages está descrita em `DEPLOY.md`.
+O desenvolvimento acontece no repositório de trabalho (`fabiocantoadv/painel-mcti`), em branches por ciclo
+de dados (por exemplo `novembro`), que são integradas à `main` depois de conferidas. A `main` é enviada ao
+repositório oficial `projetos-codic-ibict/painel-mcti`, de onde o painel é publicado.
