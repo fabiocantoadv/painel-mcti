@@ -540,7 +540,7 @@ function renderNacionais(){
       <tbody>${(u.projetos||[]).map(p=>{ const us = p.tambemEmUF; return `<tr${us?' class="tambem-nacional"':''}><td>${esc(p.ano)}</td><td>${esc(p.projeto)}${us?` <span class="muted-note">(também na planilha de ${esc(us.join(', '))})</span>`:''}</td><td class="num">${fmtBRL(p.valor)}</td><td>${esc(p.fonte)}</td><td>${esc(p.parceiro)}</td></tr>`; }).join('')}</tbody></table></div>
     </div>`).join('')}
     ${info.map(u=>`<div class="card">
-      <h3 class="section-h">${esc(u.sigla)} — entregas com dois ou mais estados ou nacionais (${(u.projetos||[]).length} linhas · informativo, fora do total)</h3>
+      <h3 class="section-h">${esc(u.sigla)} — entregas com dois ou mais estados ou nacionais</h3>
       <p class="muted-note">Entregas de um único estado aparecem na aba ${esc(u.sigla)} de cada UF. Programas com várias entregas (Infovia Nacional, Nordeste Conectado, Backbone Ipê) estão numa linha só, com o valor do programa uma vez; clique em “ver entregas” para a lista.</p>
       <div class="table-scroll"><table class="tab-nac-info"><thead><tr><th>Ano</th><th>Projeto</th><th class="num">Valor</th><th>Estados</th><th>Fonte</th><th>Programa / parceiro</th></tr></thead>
       <tbody>${(u.projetos||[]).map(p=>`<tr><td>${esc(p.ano)}</td><td>${esc(p.projeto)}${p.entregas?`<details class="entregas"><summary>ver entregas</summary><div>${esc(p.entregas)}</div></details>`:''}</td><td class="num">${p.valor!==null&&p.valor!==undefined?fmtBRL(p.valor):(p.valorTexto?`<span class="muted-note">${esc(p.valorTexto)}</span>`:'—')}</td><td>${esc(p.estados||'—')}</td><td>${esc(p.fonte)}</td><td>${esc(p.parceiro)}</td></tr>`).join('')}</tbody></table></div>
